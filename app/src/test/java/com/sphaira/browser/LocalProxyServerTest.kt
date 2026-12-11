@@ -38,9 +38,10 @@ class LocalProxyServerTest {
         }
 
         // Resolver maps fake domain "sphaira.test" -> 127.0.0.1 (simulating DoH resolution)
-        val connector = DohDirectConnector { listOf(InetAddress.getLoopbackAddress()) }
+        val connector = DohDirectConnector { listOf(InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))) }
         val proxy = LocalProxyServer(connector)
         val proxyPort = proxy.start()
+        org.junit.Assert.assertEquals("127.0.0.1", proxy.boundAddress?.hostAddress)
 
         try {
             // 1. Plain HTTP forward through LocalProxyServer

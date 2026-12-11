@@ -40,10 +40,9 @@ class WebViewProxyManager(
         val localPort = server.start()
 
         if (WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
-            val proxyRule = "127.0.0.1:$localPort"
+            val proxyRule = "http://127.0.0.1:$localPort"
             val config = ProxyConfig.Builder()
-                .addProxyRule(proxyRule, ProxyConfig.MATCH_HTTP)
-                .addProxyRule(proxyRule, ProxyConfig.MATCH_HTTPS)
+                .addProxyRule(proxyRule, ProxyConfig.MATCH_ALL_SCHEMES)
                 .addBypassRule("localhost")
                 .addBypassRule("127.0.0.1")
                 .addBypassRule("[::1]")
@@ -144,7 +143,18 @@ class WebViewProxyManager(
             }
 
             val t0 = System.currentTimeMillis()
-            val client = buildOkHttpClient()
+            // Exercise the exact LocalProxyServer tunnel (127.0.0.1:port) when DoH or Proxy mode is active
+            val client = if (prefs.networkMode != NetworkMode.DIRECT) {
+                val p = localProxyServer?.port ?: -1
+                if (p <= 0) error("Local proxy server belum berjalan")
+                OkHttpClient.Builder()
+                    .connectTimeout(12, TimeUnit.SECONDS)
+                    .readTimeout(15, TimeUnit.SECONDS)
+                    .proxy(Proxy(Proxy.Type.HTTP, InetSocketAddress("127.0.0.1", p)))
+                    .build()
+            } else {
+                buildOkHttpClient(bypassLocalProxy = true)
+            }
             val endpoints = listOf(
                 "https://cp.cloudflare.com/generate_204",
                 "https://connectivitycheck.gstatic.com/generate_204",

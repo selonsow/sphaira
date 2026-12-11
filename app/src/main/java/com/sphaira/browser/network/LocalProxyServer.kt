@@ -1,33 +1,38 @@
 package com.sphaira.browser.network
 
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
+import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URI
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Lightweight loopback-only (127.0.0.1) HTTP & HTTPS CONNECT proxy for WebView ProxyController.
+ * Lightweight loopback-only (IPv4 127.0.0.1) HTTP & HTTPS CONNECT proxy for WebView ProxyController.
  * Preserves full end-to-end TLS encryption for HTTPS tunnels while resolving DNS via DoH
  * or forwarding traffic through an upstream HTTP/SOCKS5 proxy.
+ *
+ * Uses explicit IPv4 127.0.0.1 (avoiding Android ART's InetAddress.getLoopbackAddress() -> "::1")
+ * and a dedicated daemon thread pool so heavy sites never starve Kotlin's Dispatchers.IO.
  */
 class LocalProxyServer(
     @Volatile var connector: OutboundConnector,
 ) {
     private var serverSocket: ServerSocket? = null
-    private var scope: CoroutineScope? = null
+    private var executor: ExecutorService? = null
+    private val threadCounter = AtomicInteger(1)
 
     val port: Int
         get() = serverSocket?.localPort ?: -1
+
+    val boundAddress: InetAddress?
+        get() = serverSocket?.inetAddress
 
     val isRunning: Boolean
         get() = serverSocket?.let { !it.isClosed } == true
@@ -35,19 +40,31 @@ class LocalProxyServer(
     @Synchronized
     fun start(): Int {
         if (isRunning) return port
-        val srv = ServerSocket(0, 64, InetAddress.getLoopbackAddress())
+        val ipv4Loopback: InetAddress = Inet4Address.getByAddress(byteArrayOf(127, 0, 0, 1))
+        val srv = ServerSocket(0, 128, ipv4Loopback).apply {
+            reuseAddress = true
+        }
         serverSocket = srv
-        val newScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        scope = newScope
 
-        newScope.launch {
-            while (isActive && !srv.isClosed) {
+        val pool = Executors.newCachedThreadPool { r ->
+            Thread(r, "sphaira-proxy-${threadCounter.getAndIncrement()}").apply {
+                isDaemon = true
+            }
+        }
+        executor = pool
+
+        pool.execute {
+            while (!srv.isClosed) {
                 val client = try {
                     srv.accept()
                 } catch (_: Exception) {
                     break
                 }
-                launch { handleClient(client) }
+                try {
+                    pool.execute { handleClient(client) }
+                } catch (_: Exception) {
+                    runCatching { client.close() }
+                }
             }
         }
         return srv.localPort
@@ -57,14 +74,14 @@ class LocalProxyServer(
     fun stop() {
         runCatching { serverSocket?.close() }
         serverSocket = null
-        scope?.cancel()
-        scope = null
+        executor?.shutdownNow()
+        executor = null
     }
 
     private fun handleClient(client: Socket) {
         client.use { sock ->
             sock.tcpNoDelay = true
-            sock.soTimeout = 15_000
+            sock.soTimeout = 20_000
             val inp = BufferedInputStream(sock.getInputStream(), 8192)
             val out = sock.getOutputStream()
 
@@ -179,13 +196,15 @@ class LocalProxyServer(
         remoteOut: OutputStream,
         remoteSocket: Socket,
     ) {
-        val scopeRef = scope ?: return
-        val uploadJob = scopeRef.launch {
-            copyStream(clientIn, remoteOut)
-            runCatching { remoteSocket.shutdownOutput() }
-        }
+        val pool = executor ?: return
+        val uploadFuture = runCatching {
+            pool.submit {
+                copyStream(clientIn, remoteOut)
+                runCatching { remoteSocket.shutdownOutput() }
+            }
+        }.getOrNull()
         copyStream(remoteIn, clientOut)
-        uploadJob.cancel()
+        uploadFuture?.cancel(true)
     }
 
     private fun copyStream(src: InputStream, dst: OutputStream) {
