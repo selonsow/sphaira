@@ -257,8 +257,8 @@ class SphairaWebChromeClient(
     private val onPopupBlocked: (String) -> Unit,
     private val onOpenNewTab: (String) -> Unit,
     private val onFileChooser: (ValueCallback<Array<Uri>>, WebChromeClient.FileChooserParams) -> Boolean,
-    private val onShowCustomView: (View, CustomViewCallback) -> Unit,
-    private val onHideCustomView: () -> Unit,
+    private val onEnterFullscreen: (View, CustomViewCallback) -> Unit,
+    private val onExitFullscreen: () -> Unit,
     private val onPermissionPrompt: (PermissionRequest) -> Unit,
 ) : WebChromeClient() {
 
@@ -315,11 +315,13 @@ class SphairaWebChromeClient(
     }
 
     override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
-        if (view != null && callback != null) onShowCustomView(view, callback)
+        if (view != null && callback != null) {
+            onEnterFullscreen.invoke(view, callback)
+        }
     }
 
     override fun onHideCustomView() {
-        onHideCustomView()
+        onExitFullscreen.invoke()
     }
 
     override fun onPermissionRequest(request: PermissionRequest?) {

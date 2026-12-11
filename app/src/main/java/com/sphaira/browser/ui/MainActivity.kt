@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.RenderEffect
@@ -18,6 +19,7 @@ import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
@@ -916,15 +918,8 @@ class MainActivity : AppCompatActivity() {
                     false
                 }
             },
-            onShowCustomView = { view, cb ->
-                customView?.let { binding.fullscreenContainer.removeView(it) }
-                customView = view
-                customViewCallback = cb
-                binding.fullscreenContainer.addView(view)
-                binding.fullscreenContainer.visibility = View.VISIBLE
-                WindowInsetsHelper.setFullscreenSystemBars(this, fullscreen = true)
-            },
-            onHideCustomView = { hideCustomFullscreenView() },
+            onEnterFullscreen = { view, cb -> showCustomFullscreenView(view, cb) },
+            onExitFullscreen = { hideCustomFullscreenView() },
             onPermissionPrompt = { req -> showWebPermissionDialog(req) },
         )
 
@@ -1172,13 +1167,44 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun showCustomFullscreenView(view: View, callback: WebChromeClient.CustomViewCallback) {
+        if (customView != null) {
+            hideCustomFullscreenView()
+        }
+        (view.parent as? ViewGroup)?.removeView(view)
+        customView = view
+        customViewCallback = callback
+        binding.fullscreenContainer.removeAllViews()
+        binding.fullscreenContainer.addView(
+            view,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            ),
+        )
+        binding.fullscreenContainer.visibility = View.VISIBLE
+        binding.browserRoot.visibility = View.GONE
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR
+        WindowInsetsHelper.setFullscreenSystemBars(this, fullscreen = true)
+    }
+
     private fun hideCustomFullscreenView() {
-        customView?.let { binding.fullscreenContainer.removeView(it) }
+        val prevView = customView
+        val prevCallback = customViewCallback
+        if (prevView == null && prevCallback == null) return
+
+        // Clear references first to prevent re-entrant loops when onCustomViewHidden() calls back
         customView = null
-        customViewCallback?.onCustomViewHidden()
         customViewCallback = null
+
+        binding.fullscreenContainer.removeAllViews()
         binding.fullscreenContainer.visibility = View.GONE
+        binding.browserRoot.visibility = View.VISIBLE
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         WindowInsetsHelper.setFullscreenSystemBars(this, fullscreen = false)
+        runCatching { prevCallback?.onCustomViewHidden() }
     }
 
     private fun setupBackNavigation() {
