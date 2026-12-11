@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light Theme (Clean Via) -->
+    <color name="sph_bg">#FAFAFA</color>
+    <color name="sph_surface">#FFFFFF</color>
+    <color name="sph_surface_elevated">#F4F4F5</color>
+    <color name="sph_border">#E4E4E7</color>
+    <color name="sph_text_primary">#09090B</color>
+    <color name="sph_text_secondary">#52525B</color>
+    <color name="sph_bar_bg">#FFFFFF</color>
+
+    <!-- Brand & Functional Accents -->
+    <color name="sph_emerald">#059669</color>
+    <color name="sph_emerald_cta">#047857</color>
+    <color name="sph_emerald_soft">#ECFDF5</color>
+    <color name="sph_emerald_border">#A7F3D0</color>
+    <color name="sph_filger_blue">#2563EB</color>
+    <color name="sph_filger_soft">#EFF6FF</color>
+    <color name="sph_incognito_bg">#0D0A14</color>
+    <color name="sph_incognito_surface">#171224</color>
+    <color name="sph_incognito_elevated">#221B35</color>
+    <color name="sph_incognito_border">#4C1D95</color>
+    <color name="sph_incognito_accent">#6D28D9</color>
+    <color name="sph_incognito_text">#F5F3FF</color>
+    <color name="sph_incognito_muted">#C4B5FD</color>
+    <color name="sph_danger">#DC2626</color>
+    <color name="sph_danger_soft">#2A1215</color>
+    <color name="sph_warning">#F59E0B</color>
+</resources>

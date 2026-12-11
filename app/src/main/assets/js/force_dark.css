@@ -1,0 +1,8 @@
+/* Sphaira Smart Force Dark Mode Fallback */
+html {
+  filter: invert(0.92) hue-rotate(180deg) !important;
+  background-color: #0e0e11 !important;
+}
+img, video, picture, canvas, svg, iframe, [style*="background-image"] {
+  filter: invert(1) hue-rotate(180deg) !important;
+}

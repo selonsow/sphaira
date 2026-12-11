@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sphaira</string>
+    <string name="search_hint">Cari atau ketik URL</string>
+    <string name="incognito_search_hint">Cari secara privat...</string>
+    <string name="shields">Shields</string>
+    <string name="filger_grabber">Filger Grabber</string>
+    <string name="settings">Pengaturan</string>
+    <string name="bookmarks">Bookmarks</string>
+    <string name="history">Riwayat</string>
+    <string name="downloads">Downloads</string>
+    <string name="filter_lists">Filter</string>
+    <string name="userscripts">Userscripts</string>
+    <string name="incognito">Incognito</string>
+    <string name="incognito_sub">Riwayat, cookie &amp; sesi dihapus saat ditutup.</string>
+    <string name="incognito_locked">Incognito Terkunci</string>
+    <string name="unlock">Buka Kunci</string>
+    <string name="close_all_tabs">Tutup Semua Tab</string>
+    <string name="regular_tabs">Tab Reguler</string>
+    <string name="pick_element">Pilih Elemen</string>
+    <string name="hide">Sembunyikan</string>
+    <string name="parent_up">Parent ↑</string>
+</resources>
