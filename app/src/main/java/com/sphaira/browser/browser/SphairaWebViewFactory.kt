@@ -49,7 +49,7 @@ object SphairaWebViewFactory {
         onShieldBlocked: (BrowserTab) -> Unit,
         onPickerSelected: (host: String, selector: String) -> Unit,
     ): WebView {
-        val wv = WebView(MutableContextWrapper(context))
+        val wv = SphairaWebView(MutableContextWrapper(context))
         wv.setBackgroundColor(ContextCompat.getColor(context, R.color.sph_surface))
 
         // True Incognito isolation via AndroidX WebKit Multi-Profile API when supported

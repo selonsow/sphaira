@@ -6,19 +6,17 @@
     android:layout_height="match_parent"
     android:background="@color/sph_bg">
 
-    <!-- Main Browser Shell: Vertical LinearLayout guarantees WebView sits STRICTLY ABOVE bottom dock (Zero content overlap!) -->
-    <LinearLayout
+    <!-- Main Browser Shell: FrameLayout keeps WebView strictly above settled dock via contentFrame bottomMargin while enabling GPU-only dock transitions -->
+    <FrameLayout
         android:id="@+id/browserRoot"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:layout_height="match_parent">
 
         <!-- Viewport Frame (100% unobstructed above Safari Bottom Bar) -->
         <FrameLayout
             android:id="@+id/contentFrame"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1">
+            android:layout_height="match_parent">
 
             <!-- Full-Bleed Content Stack -->
             <FrameLayout
@@ -466,61 +464,80 @@
             </LinearLayout>
         </FrameLayout>
 
-        <!-- AUTHENTIC iPHONE SAFARI BOTTOM DOCK (Strictly below WebView — Zero Content Overlap!) -->
-        <LinearLayout
+        <!-- AUTHENTIC iPHONE SAFARI BOTTOM DOCK (Zero Content Overlap when settled + Smooth GPU Slide/Crossfade) -->
+        <FrameLayout
             android:id="@+id/safariBottomBarContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/sph_safari_bar_bg"
-            android:orientation="vertical">
+            android:layout_gravity="bottom"
+            android:clipChildren="true"
+            android:clipToPadding="true">
 
-            <!-- Razor-thin iOS Top Hairline -->
-            <View
-                android:id="@+id/safariBarHairline"
-                android:layout_width="match_parent"
-                android:layout_height="0.5dp"
-                android:background="@color/sph_hairline" />
-
-            <!-- Scroll-Collapsed Slim Safari Domain Strip -->
+            <!-- Layer 1: Scroll-Collapsed Slim Safari Domain Strip (Anchored at bottom behind expanding chrome) -->
             <LinearLayout
                 android:id="@+id/compactCapsule"
                 android:layout_width="match_parent"
-                android:layout_height="30dp"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom"
+                android:background="@color/sph_safari_bar_bg"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center"
-                android:orientation="horizontal"
-                android:paddingHorizontal="20dp"
+                android:orientation="vertical"
                 android:visibility="gone">
 
-                <ImageView
-                    android:id="@+id/ivCompactLock"
-                    android:layout_width="10dp"
-                    android:layout_height="10dp"
-                    android:layout_marginEnd="5dp"
-                    android:contentDescription="HTTPS"
-                    android:src="@drawable/ic_lock"
-                    app:tint="@color/sph_text_secondary" />
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="0.5dp"
+                    android:background="@color/sph_hairline" />
 
-                <TextView
-                    android:id="@+id/tvCompactUrl"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxWidth="240dp"
-                    android:singleLine="true"
-                    android:textColor="@color/sph_text_primary"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                <LinearLayout
+                    android:id="@+id/compactCapsuleContent"
+                    android:layout_width="match_parent"
+                    android:layout_height="30dp"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="20dp">
+
+                    <ImageView
+                        android:id="@+id/ivCompactLock"
+                        android:layout_width="10dp"
+                        android:layout_height="10dp"
+                        android:layout_marginEnd="5dp"
+                        android:contentDescription="HTTPS"
+                        android:src="@drawable/ic_lock"
+                        app:tint="@color/sph_text_secondary" />
+
+                    <TextView
+                        android:id="@+id/tvCompactUrl"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxWidth="240dp"
+                        android:singleLine="true"
+                        android:textColor="@color/sph_text_primary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
             </LinearLayout>
 
-            <!-- Expanded Safari Bar (Circular Favicon Tab Group Strip + Address Bar + 5-Icon Toolbar) -->
+            <!-- Layer 2: Expanded Safari Bar (Circular Favicon Tab Group Strip + Address Bar + 5-Icon Toolbar) -->
             <LinearLayout
                 android:id="@+id/safariExpandedChrome"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_gravity="bottom"
+                android:background="@color/sph_safari_bar_bg"
+                android:clickable="true"
+                android:focusable="true"
                 android:orientation="vertical"
                 android:paddingBottom="4dp">
+
+                <!-- Razor-thin iOS Top Hairline -->
+                <View
+                    android:id="@+id/safariBarHairline"
+                    android:layout_width="match_parent"
+                    android:layout_height="0.5dp"
+                    android:background="@color/sph_hairline" />
 
                 <!-- Sleek Circular-Favicon Tab Group Strip: [ ^ ]  ( ◯×  ◯  ◯ )  [ + ] -->
                 <LinearLayout
@@ -745,8 +762,8 @@
                         app:tint="@color/sph_ios_blue" />
                 </LinearLayout>
             </LinearLayout>
-        </LinearLayout>
-    </LinearLayout>
+        </FrameLayout>
+    </FrameLayout>
 
     <!-- Authentic iPhone Safari Focused Address & Suggestions Overlay -->
     <LinearLayout

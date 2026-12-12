@@ -4,7 +4,7 @@
   <p><strong>Ultra-lightweight, Safari-inspired, ad-free &amp; censorship-resistant Android browser with Visual Tab Groups and native Filger Media Grabber.</strong></p>
 
   <p>
-    <a href="https://github.com/selonsow/sphaira/releases/tag/v2.0.0"><img src="https://img.shields.io/badge/Version-v2.0.0-007AFF?style=flat-square" alt="Version 2.0.0" /></a>
+    <a href="https://github.com/selonsow/sphaira/releases/tag/v2.0.1"><img src="https://img.shields.io/badge/Version-v2.0.1-007AFF?style=flat-square" alt="Version 2.0.1" /></a>
     <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026--35)-34C759?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+" />
     <img src="https://img.shields.io/badge/APK%20Size-2.9%20MB-1C1C1E?style=flat-square" alt="Release APK Size 2.9 MB" />
     <img src="https://img.shields.io/badge/Languages-6%20Locales-5856D6?style=flat-square" alt="6 Languages" />
@@ -13,7 +13,7 @@
   </p>
 
   <p>
-    <a href="https://github.com/selonsow/sphaira/releases/latest"><strong>Download Latest APK (v2.0.0)</strong></a>
+    <a href="https://github.com/selonsow/sphaira/releases/latest"><strong>Download Latest APK (v2.0.1)</strong></a>
     ·
     <a href="#screenshots">Screenshots</a>
     ·

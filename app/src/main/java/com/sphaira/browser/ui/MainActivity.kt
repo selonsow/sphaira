@@ -13,6 +13,7 @@ import android.graphics.Canvas
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.text.Editable
 import android.text.InputType
 import android.text.TextUtils
@@ -51,6 +52,7 @@ import com.sphaira.browser.R
 import com.sphaira.browser.SphairaApp
 import com.sphaira.browser.browser.BrowserTab
 import com.sphaira.browser.browser.SphairaWebChromeClient
+import com.sphaira.browser.browser.SphairaWebView
 import com.sphaira.browser.browser.SphairaWebViewClient
 import com.sphaira.browser.browser.SphairaWebViewFactory
 import com.sphaira.browser.browser.TabManager
@@ -86,8 +88,9 @@ class MainActivity : AppCompatActivity() {
     private var pickerHost: String = ""
     private var pickerSelector: String = ""
     private var isCapsuleCollapsed: Boolean = false
-    private var scrollDeltaAccumulator: Int = 0
-    private var lastCollapseChangeMs: Long = 0L
+    private var isDockAnimating: Boolean = false
+    private var dockAnimGeneration: Int = 0
+    private lateinit var scrollCollapsePolicy: ScrollCollapsePolicy
     private var appliedThemePref: String = ""
 
     private val openUrlLauncher = registerForActivityResult(
@@ -117,6 +120,15 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         tabManager = app.tabManager
+
+        val density = resources.displayMetrics.density
+        scrollCollapsePolicy = ScrollCollapsePolicy(
+            collapseThresholdPx = (24 * density).toInt().coerceAtLeast(1),
+            expandThresholdPx = (18 * density).toInt().coerceAtLeast(1),
+            topExpandZonePx = (6 * density).toInt().coerceAtLeast(1),
+            bottomGuardMarginPx = (28 * density).toInt().coerceAtLeast(1),
+            minExtraSlackPx = (64 * density).toInt().coerceAtLeast(1),
+        )
 
         app.tabMediaStore.onTabMediaChanged = { tabId, count ->
             runOnUiThread {
@@ -187,7 +199,7 @@ class MainActivity : AppCompatActivity() {
         loadSpeedDials()
         tabManager.activeTab?.webView?.onResume()
         if (!app.prefs.autoHideCapsule && isCapsuleCollapsed) {
-            setCapsuleCollapsed(false)
+            setCapsuleCollapsed(false, immediate = true)
         }
         updatePrivacyAndLockState()
     }
@@ -233,8 +245,10 @@ class MainActivity : AppCompatActivity() {
             }
             tabManager.destroyAll()
         } else {
-            // Detach baseContext cleanly to prevent leaking old Activity during theme/language recreation
+            // Detach baseContext and Activity listeners cleanly to prevent leaking old Activity during theme/language recreation
             tabManager.getAllTabs().mapNotNull { it.webView }.forEach { wv ->
+                (wv as? SphairaWebView)?.onViewportHeightChanged = null
+                wv.setOnScrollChangeListener(null)
                 (wv.context as? MutableContextWrapper)?.baseContext = applicationContext
             }
         }
@@ -278,10 +292,15 @@ class MainActivity : AppCompatActivity() {
     // --- Window Insets (Android 15 Edge-to-Edge Safe) ---
 
     private fun setupWindowInsets() {
-        val baseBarLeft = binding.safariBottomBarContainer.paddingLeft
-        val baseBarTop = binding.safariBottomBarContainer.paddingTop
-        val baseBarRight = binding.safariBottomBarContainer.paddingRight
-        val baseBarBottom = binding.safariBottomBarContainer.paddingBottom
+        val baseExpLeft = binding.safariExpandedChrome.paddingLeft
+        val baseExpTop = binding.safariExpandedChrome.paddingTop
+        val baseExpRight = binding.safariExpandedChrome.paddingRight
+        val baseExpBottom = binding.safariExpandedChrome.paddingBottom
+
+        val baseCompactLeft = binding.compactCapsule.paddingLeft
+        val baseCompactTop = binding.compactCapsule.paddingTop
+        val baseCompactRight = binding.compactCapsule.paddingRight
+        val baseCompactBottom = binding.compactCapsule.paddingBottom
 
         val baseOverlayLeft = binding.omniboxOverlay.paddingLeft
         val baseOverlayTop = binding.omniboxOverlay.paddingTop
@@ -293,6 +312,14 @@ class MainActivity : AppCompatActivity() {
         val baseLockRight = binding.incognitoLockOverlay.paddingRight
         val baseLockBottom = binding.incognitoLockOverlay.paddingBottom
 
+        val dockLayoutWatcher = View.OnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (!isDockAnimating && (bottom - top) != (oldBottom - oldTop)) {
+                syncContentBottomMargin()
+            }
+        }
+        binding.safariExpandedChrome.addOnLayoutChangeListener(dockLayoutWatcher)
+        binding.compactCapsule.addOnLayoutChangeListener(dockLayoutWatcher)
+
         ViewCompat.setOnApplyWindowInsetsListener(binding.rootContainer) { _, windowInsets ->
             val sys = windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
@@ -302,13 +329,22 @@ class MainActivity : AppCompatActivity() {
 
             binding.browserRoot.setPadding(sys.left, sys.top, sys.right, 0)
 
-            // Extend frosted Safari bottom bar seamlessly behind gesture nav bar like real iPhone Safari
-            binding.safariBottomBarContainer.setPadding(
-                baseBarLeft,
-                baseBarTop,
-                baseBarRight,
-                baseBarBottom + bottomInset,
+            // Extend frosted Safari bottom bar seamlessly behind gesture nav bar & IME like real iPhone Safari
+            binding.safariExpandedChrome.setPadding(
+                baseExpLeft,
+                baseExpTop,
+                baseExpRight,
+                baseExpBottom + bottomInset,
             )
+            binding.compactCapsule.setPadding(
+                baseCompactLeft,
+                baseCompactTop,
+                baseCompactRight,
+                baseCompactBottom + bottomInset,
+            )
+            if (!isDockAnimating) {
+                syncContentBottomMargin()
+            }
 
             binding.omniboxOverlay.setPadding(
                 baseOverlayLeft + sys.left,
@@ -707,60 +743,183 @@ class MainActivity : AppCompatActivity() {
             .start()
     }
 
-    private fun setCapsuleCollapsed(collapsed: Boolean) {
+    private fun measureDockHeight(view: View): Int {
+        if (view.visibility == View.VISIBLE && view.height > 0 && !view.isLayoutRequested) {
+            return view.height
+        }
+        val parentWidth = binding.browserRoot.width.takeIf { it > 0 }
+            ?: resources.displayMetrics.widthPixels
+        val widthSpec = View.MeasureSpec.makeMeasureSpec(parentWidth, View.MeasureSpec.EXACTLY)
+        val heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        view.measure(widthSpec, heightSpec)
+        return view.measuredHeight
+    }
+
+    private fun currentDockDeltaPx(): Int {
+        val expandedH = measureDockHeight(binding.safariExpandedChrome)
+        val compactH = measureDockHeight(binding.compactCapsule)
+        val fallback = (74 * resources.displayMetrics.density).toInt()
+        return (expandedH - compactH).takeIf { it > 0 } ?: fallback
+    }
+
+    private fun syncContentBottomMargin(targetHeightPx: Int? = null) {
+        val desired = (targetHeightPx ?: if (isCapsuleCollapsed) {
+            measureDockHeight(binding.compactCapsule)
+        } else {
+            measureDockHeight(binding.safariExpandedChrome)
+        }).coerceAtLeast(0)
+        val lp = binding.contentFrame.layoutParams as? FrameLayout.LayoutParams ?: return
+        if (lp.bottomMargin != desired) {
+            lp.bottomMargin = desired
+            binding.contentFrame.layoutParams = lp
+            scrollCollapsePolicy.markViewportResized(SystemClock.uptimeMillis())
+        }
+    }
+
+    private fun setCapsuleCollapsed(collapsed: Boolean, immediate: Boolean = false) {
         val active = tabManager.activeTab
         val allowCollapse = collapsed && app.prefs.autoHideCapsule && active != null && !active.isHome &&
             binding.pickerBar.visibility != View.VISIBLE
-        if (isCapsuleCollapsed == allowCollapse) return
-        isCapsuleCollapsed = allowCollapse
-        lastCollapseChangeMs = System.currentTimeMillis()
+        if (isCapsuleCollapsed == allowCollapse && !isDockAnimating && !immediate) return
 
-        if (allowCollapse) {
-            binding.safariExpandedChrome.animate().cancel()
-            binding.safariExpandedChrome.animate()
-                .alpha(0f)
-                .translationY(28f)
-                .setDuration(170)
-                .setInterpolator(IosMotion.EASE_IN_OUT)
-                .withEndAction {
-                    if (isCapsuleCollapsed) {
-                        binding.safariExpandedChrome.visibility = View.GONE
-                        binding.compactCapsule.alpha = 0f
-                        binding.compactCapsule.translationY = 10f
-                        binding.compactCapsule.visibility = View.VISIBLE
-                        binding.compactCapsule.animate()
-                            .alpha(1f)
-                            .translationY(0f)
-                            .setDuration(180)
-                            .setInterpolator(IosMotion.EASE_OUT)
-                            .start()
+        dockAnimGeneration++
+        val gen = dockAnimGeneration
+        binding.safariExpandedChrome.animate().cancel()
+        binding.compactCapsuleContent.animate().cancel()
+        binding.btnFilgerChip.animate().cancel()
+
+        val stateChanged = isCapsuleCollapsed != allowCollapse
+        isCapsuleCollapsed = allowCollapse
+        if (stateChanged || immediate) {
+            scrollCollapsePolicy.markTransition(SystemClock.uptimeMillis())
+        }
+
+        if (immediate) {
+            isDockAnimating = false
+            if (allowCollapse) {
+                binding.safariExpandedChrome.visibility = View.GONE
+                binding.safariExpandedChrome.alpha = 1f
+                binding.safariExpandedChrome.translationY = 0f
+                binding.compactCapsule.visibility = View.VISIBLE
+                binding.compactCapsuleContent.alpha = 1f
+                binding.compactCapsuleContent.translationY = 0f
+                binding.btnFilgerChip.visibility = View.GONE
+            } else {
+                binding.compactCapsule.visibility = View.GONE
+                binding.compactCapsuleContent.alpha = 1f
+                binding.compactCapsuleContent.translationY = 0f
+                binding.safariExpandedChrome.visibility = View.VISIBLE
+                binding.safariExpandedChrome.alpha = 1f
+                binding.safariExpandedChrome.translationY = 0f
+                if (active != null) {
+                    renderTabGroupStrip(active)
+                    if (app.tabMediaStore.getCount(active.id) > 0 && !active.isHome) {
+                        binding.btnFilgerChip.visibility = View.VISIBLE
+                        binding.btnFilgerChip.alpha = 1f
                     }
                 }
-                .start()
-            if (binding.btnFilgerChip.visibility == View.VISIBLE) {
-                binding.btnFilgerChip.animate().alpha(0f).setDuration(130).withEndAction {
-                    if (isCapsuleCollapsed) binding.btnFilgerChip.visibility = View.GONE
-                }.start()
             }
-        } else {
-            binding.compactCapsule.animate().cancel()
-            binding.compactCapsule.visibility = View.GONE
-            binding.safariExpandedChrome.animate().cancel()
-            binding.safariExpandedChrome.visibility = View.VISIBLE
-            binding.safariExpandedChrome.alpha = 0f
-            binding.safariExpandedChrome.translationY = 22f
-            binding.safariExpandedChrome.animate()
+            syncContentBottomMargin()
+            return
+        }
+
+        val density = resources.displayMetrics.density
+        if (allowCollapse) {
+            isDockAnimating = true
+            val expandedH = measureDockHeight(binding.safariExpandedChrome)
+            binding.compactCapsule.visibility = View.VISIBLE
+            val compactH = measureDockHeight(binding.compactCapsule)
+            val slideDistance = (expandedH - compactH).coerceAtLeast((48 * density).toInt()).toFloat()
+
+            // Resize WebView once up-front while opaque safariExpandedChrome masks the newly revealed strip
+            syncContentBottomMargin(compactH)
+
+            binding.compactCapsuleContent.alpha = 0f
+            binding.compactCapsuleContent.translationY = 4f * density
+            binding.compactCapsuleContent.animate()
                 .alpha(1f)
                 .translationY(0f)
-                .setDuration(220)
+                .setStartDelay(55L)
+                .setDuration(145L)
                 .setInterpolator(IosMotion.EASE_OUT)
                 .start()
+
+            binding.safariExpandedChrome.visibility = View.VISIBLE
+            binding.safariExpandedChrome.animate()
+                .translationY(slideDistance)
+                .alpha(0f)
+                .setStartDelay(0L)
+                .setDuration(195L)
+                .setInterpolator(IosMotion.EASE_OUT)
+                .withEndAction {
+                    if (gen != dockAnimGeneration) return@withEndAction
+                    binding.safariExpandedChrome.visibility = View.GONE
+                    binding.safariExpandedChrome.translationY = 0f
+                    binding.safariExpandedChrome.alpha = 1f
+                    isDockAnimating = false
+                    syncContentBottomMargin()
+                }
+                .start()
+
+            if (binding.btnFilgerChip.visibility == View.VISIBLE) {
+                binding.btnFilgerChip.animate()
+                    .alpha(0f)
+                    .setDuration(130L)
+                    .withEndAction {
+                        if (gen == dockAnimGeneration && isCapsuleCollapsed) {
+                            binding.btnFilgerChip.visibility = View.GONE
+                        }
+                    }
+                    .start()
+            }
+        } else {
+            isDockAnimating = true
             if (active != null) {
                 renderTabGroupStrip(active)
-                if (app.tabMediaStore.getCount(active.id) > 0 && !active.isHome) {
-                    binding.btnFilgerChip.visibility = View.VISIBLE
-                    binding.btnFilgerChip.alpha = 1f
+            }
+            val wasExpandedVisible = binding.safariExpandedChrome.visibility == View.VISIBLE
+            binding.safariExpandedChrome.visibility = View.VISIBLE
+            val expandedH = measureDockHeight(binding.safariExpandedChrome)
+            val compactH = measureDockHeight(binding.compactCapsule)
+            val slideDistance = (expandedH - compactH).coerceAtLeast((48 * density).toInt()).toFloat()
+
+            if (!wasExpandedVisible) {
+                binding.safariExpandedChrome.translationY = slideDistance
+                binding.safariExpandedChrome.alpha = 0f
+            }
+
+            binding.compactCapsuleContent.animate()
+                .alpha(0f)
+                .setStartDelay(0L)
+                .setDuration(90L)
+                .setInterpolator(IosMotion.EASE_OUT)
+                .start()
+
+            binding.safariExpandedChrome.animate()
+                .translationY(0f)
+                .alpha(1f)
+                .setStartDelay(0L)
+                .setDuration(210L)
+                .setInterpolator(IosMotion.EASE_OUT)
+                .withEndAction {
+                    if (gen != dockAnimGeneration) return@withEndAction
+                    binding.compactCapsule.visibility = View.GONE
+                    binding.compactCapsuleContent.alpha = 1f
+                    binding.compactCapsuleContent.translationY = 0f
+                    isDockAnimating = false
+                    // Resize WebView once after opaque safariExpandedChrome settles cleanly in place
+                    syncContentBottomMargin()
                 }
+                .start()
+
+            if (active != null && app.tabMediaStore.getCount(active.id) > 0 && !active.isHome) {
+                binding.btnFilgerChip.visibility = View.VISIBLE
+                binding.btnFilgerChip.alpha = 0f
+                binding.btnFilgerChip.animate()
+                    .alpha(1f)
+                    .setDuration(180L)
+                    .setInterpolator(IosMotion.EASE_OUT)
+                    .start()
             }
         }
     }
@@ -770,7 +929,7 @@ class MainActivity : AppCompatActivity() {
         val groupInfo = if (gid != null) tabManager.getGroup(gid) else null
         val groupTabs = if (gid != null) tabManager.getTabsInGroup(gid) else emptyList()
         val shouldShow = gid != null && (groupTabs.size >= 2 || groupInfo?.isExplicit == true)
-        if (!shouldShow || isCapsuleCollapsed) {
+        if (!shouldShow) {
             binding.tabGroupStrip.visibility = View.GONE
             return
         }
@@ -1190,7 +1349,7 @@ class MainActivity : AppCompatActivity() {
         val tab = tabManager.activeTab ?: return
         val wv = tab.webView ?: return
         if (tab.isHome || !tab.url.startsWith("http")) return
-        setCapsuleCollapsed(false)
+        setCapsuleCollapsed(false, immediate = true)
         pickerHost = UrlUtils.extractHost(tab.url)
         pickerSelector = ""
         binding.pickerRuleCard.visibility = View.GONE
@@ -1321,8 +1480,8 @@ class MainActivity : AppCompatActivity() {
     private fun renderActiveTab(tab: BrowserTab) {
         stopElementPicker()
         closeFindBar()
-        setCapsuleCollapsed(false)
-        scrollDeltaAccumulator = 0
+        setCapsuleCollapsed(false, immediate = true)
+        scrollCollapsePolicy.reset()
         binding.swipeRefreshWeb.isRefreshing = false
         binding.webViewContainer.removeAllViews()
 
@@ -1352,6 +1511,7 @@ class MainActivity : AppCompatActivity() {
 
         updateChromeForTab(tab)
         renderTabGroupStrip(tab)
+        syncContentBottomMargin()
         updateFilgerChip(if (tab.isHome) 0 else app.tabMediaStore.getCount(tab.id))
         updatePrivacyAndLockState()
     }
@@ -1381,27 +1541,32 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        (wv as? SphairaWebView)?.onViewportHeightChanged = { _, _ ->
+            if (tabManager.activeTab?.id == tab.id) {
+                scrollCollapsePolicy.markViewportResized(SystemClock.uptimeMillis())
+            }
+        }
+
         // Always bind fresh Activity listeners (ensures clean callbacks after theme/language recreation)
         wv.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
             if (tabManager.activeTab?.id != tab.id) return@setOnScrollChangeListener
             if (!app.prefs.autoHideCapsule || tab.isHome) return@setOnScrollChangeListener
-            if (System.currentTimeMillis() - lastCollapseChangeMs < 320L) return@setOnScrollChangeListener
-            val dy = scrollY - oldScrollY
-            if (scrollY <= 16) {
-                scrollDeltaAccumulator = 0
-                setCapsuleCollapsed(false)
-            } else {
-                if ((dy > 0 && scrollDeltaAccumulator < 0) || (dy < 0 && scrollDeltaAccumulator > 0)) {
-                    scrollDeltaAccumulator = 0
-                }
-                scrollDeltaAccumulator += dy
-                if (scrollDeltaAccumulator > 48) {
-                    setCapsuleCollapsed(true)
-                    scrollDeltaAccumulator = 0
-                } else if (scrollDeltaAccumulator < -36) {
-                    setCapsuleCollapsed(false)
-                    scrollDeltaAccumulator = 0
-                }
+            val maxScroll = (wv as? SphairaWebView)?.maxVerticalScrollPx
+                ?: ((wv.contentHeight * resources.displayMetrics.density).toInt() - wv.height).coerceAtLeast(0)
+            val action = scrollCollapsePolicy.onScroll(
+                scrollY = scrollY,
+                oldScrollY = oldScrollY,
+                maxScrollY = maxScroll,
+                dockDeltaPx = currentDockDeltaPx(),
+                isCollapsed = isCapsuleCollapsed,
+                isAnimating = isDockAnimating,
+                canScrollDown = wv.canScrollVertically(1),
+                nowMs = SystemClock.uptimeMillis(),
+            )
+            when (action) {
+                ScrollCollapsePolicy.Action.COLLAPSE -> setCapsuleCollapsed(true)
+                ScrollCollapsePolicy.Action.EXPAND -> setCapsuleCollapsed(false)
+                ScrollCollapsePolicy.Action.NONE -> Unit
             }
         }
 
@@ -1416,9 +1581,10 @@ class MainActivity : AppCompatActivity() {
             callbacks = object : SphairaWebViewClient.BrowserCallbacks {
                 override fun onPageStarted(tab: BrowserTab, url: String) {
                     if (tabManager.activeTab?.id == tab.id) {
-                        setCapsuleCollapsed(false)
+                        setCapsuleCollapsed(false, immediate = true)
                         updateChromeForTab(tab)
                         renderTabGroupStrip(tab)
+                        syncContentBottomMargin()
                     }
                 }
 
@@ -1575,9 +1741,12 @@ class MainActivity : AppCompatActivity() {
         )
 
         // Authentic iPhone Safari frosted bottom bar & floating address bar styling
-        binding.safariBottomBarContainer.setBackgroundColor(
-            ContextCompat.getColor(this, if (isInc) R.color.sph_safari_bar_private_bg else R.color.sph_safari_bar_bg)
+        val dockBg = ContextCompat.getColor(
+            this,
+            if (isInc) R.color.sph_safari_bar_private_bg else R.color.sph_safari_bar_bg,
         )
+        binding.safariExpandedChrome.setBackgroundColor(dockBg)
+        binding.compactCapsule.setBackgroundColor(dockBg)
         binding.floatingCapsule.setBackgroundResource(
             if (isInc) R.drawable.bg_safari_address_bar_private else R.drawable.bg_safari_address_bar
         )
