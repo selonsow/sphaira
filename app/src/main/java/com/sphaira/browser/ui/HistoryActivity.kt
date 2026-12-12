@@ -5,11 +5,11 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.sphaira.browser.R
 import com.sphaira.browser.SphairaApp
 import com.sphaira.browser.data.HistoryItem
 import com.sphaira.browser.databinding.ActivityListScreenBinding
@@ -29,21 +29,23 @@ class HistoryActivity : AppCompatActivity() {
         setContentView(binding.root)
         WindowInsetsHelper.applyStandardSystemInsets(this, binding.root)
 
-        binding.tvListTitle.text = "Riwayat"
+        binding.tvListTitle.text = getString(R.string.history)
         binding.btnListBack.setOnClickListener { finish() }
         binding.btnListAction.visibility = View.VISIBLE
-        binding.btnListAction.text = "Hapus"
+        binding.btnListAction.text = getString(R.string.delete)
         binding.btnListAction.setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle("Hapus semua riwayat?")
-                .setPositiveButton("Hapus") { _, _ ->
+            SphairaDialog.showConfirm(
+                context = this,
+                title = getString(R.string.history_clear_confirm),
+                positiveLabel = getString(R.string.delete),
+                destructive = true,
+                onConfirm = {
                     lifecycleScope.launch {
                         app.repository.clearHistory()
                         loadData()
                     }
-                }
-                .setNegativeButton("Batal", null)
-                .show()
+                },
+            )
         }
 
         adapter = HistoryAdapter(
@@ -68,7 +70,7 @@ class HistoryActivity : AppCompatActivity() {
             val items = app.repository.getHistory()
             adapter.submit(items)
             binding.tvListEmpty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
-            binding.tvListEmpty.text = "Riwayat kosong"
+            binding.tvListEmpty.text = getString(R.string.history_empty)
         }
     }
 

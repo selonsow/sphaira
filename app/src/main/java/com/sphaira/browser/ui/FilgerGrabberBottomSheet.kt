@@ -1,7 +1,6 @@
 package com.sphaira.browser.ui
 
 import android.content.Context
-import android.graphics.Color
 import android.graphics.Typeface
 import android.text.TextUtils
 import android.view.Gravity
@@ -15,7 +14,6 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.sphaira.browser.R
@@ -54,14 +52,12 @@ class FilgerGrabberBottomSheet(
     fun show() {
         val dialog = BottomSheetDialog(context)
         val binding = SheetFilgerGrabberBinding.inflate(LayoutInflater.from(context))
-        dialog.setContentView(binding.root)
 
         dialog.setOnDismissListener {
             queuePollJob?.cancel()
             queuePollJob = null
         }
 
-        // Pre-fill settings & options
         binding.etFilgerUrl.setText(app.prefs.filgerServerUrl)
         binding.etFilgerToken.setText(app.prefs.filgerApiToken)
         binding.etFilgerDir.setText(app.prefs.filgerDefaultDir)
@@ -88,18 +84,16 @@ class FilgerGrabberBottomSheet(
         populateMountsSpinner(binding, app.filgerApi.getCachedMounts())
         renderCapturedMedia(binding)
 
-        // If not configured yet, open Settings tab directly for smooth onboarding
         switchTab(binding, if (app.prefs.isFilgerConfigured) 0 else 2)
 
         binding.tabFilgerGrabber.setOnClickListener { switchTab(binding, 0) }
         binding.tabFilgerQueue.setOnClickListener { switchTab(binding, 1) }
         binding.tabFilgerSettings.setOnClickListener { switchTab(binding, 2) }
 
-        // Directory Browser (/api/v1/fs/tree)
         binding.btnBrowseFilgerDirs.setOnClickListener {
             val mountId = currentSelectedMount(binding)
             if (mountId.isBlank()) {
-                toast("Hubungkan server Filger dulu")
+                toast(context.getString(R.string.filger_connect_first))
                 switchTab(binding, 2)
                 return@setOnClickListener
             }
@@ -107,10 +101,9 @@ class FilgerGrabberBottomSheet(
             openDirectoryPicker(binding, mountId, startPath)
         }
 
-        // Send Page (Best)
         binding.btnFilgerSendPage.setOnClickListener {
             if (tab.isHome || !tab.url.startsWith("http")) {
-                toast("Buka halaman web terlebih dahulu")
+                toast(context.getString(R.string.filger_open_page_first))
                 return@setOnClickListener
             }
             sendToFilger(
@@ -124,32 +117,30 @@ class FilgerGrabberBottomSheet(
             )
         }
 
-        // Probe URL via Filger server
         binding.btnFilgerProbe.setOnClickListener {
             if (!app.prefs.isFilgerConfigured) {
-                toast("Atur koneksi Filger dulu")
+                toast(context.getString(R.string.filger_connect_first))
                 switchTab(binding, 2)
                 return@setOnClickListener
             }
             if (tab.isHome || !tab.url.startsWith("http")) {
-                toast("Buka halaman web terlebih dahulu")
+                toast(context.getString(R.string.filger_open_page_first))
                 return@setOnClickListener
             }
-            binding.btnFilgerProbe.text = "Probing..."
+            binding.btnFilgerProbe.text = context.getString(R.string.filger_probing)
             binding.btnFilgerProbe.isEnabled = false
             scope.launch {
                 val res = app.filgerApi.probeUrl(tab.url, buildPageHeaders(tab.url))
-                binding.btnFilgerProbe.text = "Probe"
+                binding.btnFilgerProbe.text = context.getString(R.string.filger_probe)
                 binding.btnFilgerProbe.isEnabled = true
                 res.onSuccess { probe ->
                     renderProbeResult(binding, probe)
                 }.onFailure { err ->
-                    toast(err.message ?: "Probe gagal")
+                    toast(err.message ?: context.getString(R.string.filger_probe_failed))
                 }
             }
         }
 
-        // Rescan DOM media
         binding.btnFilgerRescan.setOnClickListener {
             onRescanDom()
             scope.launch {
@@ -158,11 +149,10 @@ class FilgerGrabberBottomSheet(
             }
         }
 
-        // Open Filger Web UI in a browser tab
         binding.btnOpenFilgerWeb.setOnClickListener {
             val url = app.prefs.filgerServerUrl
             if (url.isBlank()) {
-                toast("URL server Filger belum diatur")
+                toast(context.getString(R.string.filger_url_missing))
                 switchTab(binding, 2)
             } else {
                 dialog.dismiss()
@@ -170,12 +160,11 @@ class FilgerGrabberBottomSheet(
             }
         }
 
-        // Quick-Connect apply
         binding.btnApplyQuickConnect.setOnClickListener {
             val raw = binding.etQuickConnect.text?.toString().orEmpty()
             val cfg = FilgerQuickConnect.parse(raw)
             if (cfg == null) {
-                toast("Format Quick-Connect tidak valid")
+                toast(context.getString(R.string.filger_quick_connect_invalid))
                 return@setOnClickListener
             }
             binding.etFilgerUrl.setText(cfg.url)
@@ -193,7 +182,6 @@ class FilgerGrabberBottomSheet(
             testAndSaveConnection(binding)
         }
 
-        // Background refresh of server status when already configured
         if (app.prefs.isFilgerConfigured) {
             scope.launch {
                 app.filgerApi.testConnection().onSuccess { info ->
@@ -203,7 +191,12 @@ class FilgerGrabberBottomSheet(
             }
         }
 
-        dialog.show()
+        FloatingSheetHelper.showDetached(
+            dialog = dialog,
+            contentView = binding.root,
+            scrollableBody = binding.filgerScroll,
+            preferredScrollHeightDp = 420,
+        )
     }
 
     private fun switchTab(binding: SheetFilgerGrabberBinding, index: Int) {
@@ -211,11 +204,12 @@ class FilgerGrabberBottomSheet(
         val tabs = listOf(binding.tabFilgerGrabber, binding.tabFilgerQueue, binding.tabFilgerSettings)
         val views = listOf(binding.viewFilgerGrabber, binding.viewFilgerQueue, binding.viewFilgerSettings)
         val secColor = ContextCompat.getColor(context, R.color.sph_text_secondary)
+        val activeColor = ContextCompat.getColor(context, R.color.sph_text_primary)
 
         tabs.forEachIndexed { i, tv ->
             if (i == index) {
-                tv.setBackgroundResource(R.drawable.bg_btn_blue)
-                tv.setTextColor(Color.WHITE)
+                tv.setBackgroundResource(R.drawable.bg_ios_segmented_thumb)
+                tv.setTextColor(activeColor)
             } else {
                 tv.background = null
                 tv.setTextColor(secColor)
@@ -238,12 +232,12 @@ class FilgerGrabberBottomSheet(
         if (app.prefs.isFilgerConfigured) {
             val host = UrlUtils.displayHost(app.prefs.filgerServerUrl)
             val user = app.prefs.filgerCachedUser
-            binding.tvFilgerConnStatus.text = if (user.isNotBlank()) "● $user · $host" else "● $host"
-            binding.tvFilgerConnStatus.setTextColor(ContextCompat.getColor(context, R.color.sph_emerald))
+            binding.tvFilgerConnStatus.text = if (user.isNotBlank()) "$user · $host" else host
+            binding.tvFilgerConnStatus.setTextColor(ContextCompat.getColor(context, R.color.sph_ios_blue))
             binding.pillYtdlp.visibility = if (app.prefs.filgerYtdlpReady) View.VISIBLE else View.GONE
             binding.pillFfmpeg.visibility = if (app.prefs.filgerFfmpegReady) View.VISIBLE else View.GONE
         } else {
-            binding.tvFilgerConnStatus.text = "Belum terhubung"
+            binding.tvFilgerConnStatus.text = context.getString(R.string.filger_not_connected)
             binding.tvFilgerConnStatus.setTextColor(ContextCompat.getColor(context, R.color.sph_text_secondary))
             binding.pillYtdlp.visibility = View.GONE
             binding.pillFfmpeg.visibility = View.GONE
@@ -252,7 +246,11 @@ class FilgerGrabberBottomSheet(
 
     private fun populateMountsSpinner(binding: SheetFilgerGrabberBinding, mounts: List<FilgerMount>) {
         writableMounts = mounts.filter { !it.readOnly && it.canWrite }
-        val labels = if (writableMounts.isEmpty()) listOf("Default Mount") else writableMounts.map { it.name }
+        val labels = if (writableMounts.isEmpty()) {
+            listOf(context.getString(R.string.filger_default_mount))
+        } else {
+            writableMounts.map { it.name }
+        }
         val adapter = ArrayAdapter(context, android.R.layout.simple_spinner_item, labels).apply {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
@@ -283,17 +281,18 @@ class FilgerGrabberBottomSheet(
             val res = app.filgerApi.listDirectories(mountId, path)
             res.onSuccess { nodes ->
                 val entries = mutableListOf<Pair<String, String>>()
-                entries.add("✓ Pilih: $path" to "__SELECT__")
+                entries.add(context.getString(R.string.filger_dir_select, path) to "__SELECT__")
                 if (path != "/" && path.isNotBlank()) {
                     val parent = path.trimEnd('/').substringBeforeLast('/', "").ifBlank { "/" }
-                    entries.add(".. (Naik ke $parent)" to parent)
+                    entries.add(context.getString(R.string.filger_dir_up, parent) to parent)
                 }
                 nodes.forEach { n -> entries.add("📁 ${n.name}" to n.path) }
 
-                AlertDialog.Builder(context)
-                    .setTitle(path)
-                    .setItems(entries.map { it.first }.toTypedArray()) { _, which ->
-                        val target = entries[which].second
+                val opts = entries.map { (label, target) ->
+                    SphairaDialog.ActionOption(
+                        label = label,
+                        accent = target == "__SELECT__",
+                    ) {
                         if (target == "__SELECT__") {
                             binding.etFilgerDir.setText(path)
                             app.prefs.filgerDefaultDir = path
@@ -301,10 +300,14 @@ class FilgerGrabberBottomSheet(
                             openDirectoryPicker(binding, mountId, target)
                         }
                     }
-                    .setNegativeButton("Batal", null)
-                    .show()
+                }
+                SphairaDialog.showActionList(
+                    context = context,
+                    title = path,
+                    options = opts,
+                )
             }.onFailure { err ->
-                toast(err.message ?: "Gagal memuat folder")
+                toast(err.message ?: context.getString(R.string.filger_dir_failed))
             }
         }
     }
@@ -314,7 +317,7 @@ class FilgerGrabberBottomSheet(
         binding.probeResultBox.removeAllViews()
 
         val titleTv = TextView(context).apply {
-            text = probe.title.ifBlank { probe.filename.ifBlank { "Hasil Probe" } }
+            text = probe.title.ifBlank { probe.filename.ifBlank { context.getString(R.string.filger_probe_result) } }
             setTextColor(ContextCompat.getColor(context, R.color.sph_text_primary))
             textSize = 13f
             setTypeface(null, Typeface.BOLD)
@@ -338,13 +341,13 @@ class FilgerGrabberBottomSheet(
             binding.probeResultBox.addView(metaTv)
         }
 
-        val qualities = probe.qualities.take(6)
-        for (q in qualities) {
+        val onSolid = ContextCompat.getColor(context, R.color.sph_accent_on_solid)
+        for (q in probe.qualities.take(6)) {
             val row = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setBackgroundResource(R.drawable.bg_card)
-                setPadding(dp(10), dp(8), dp(10), dp(8))
+                setPadding(dp(12), dp(8), dp(12), dp(8))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -364,12 +367,12 @@ class FilgerGrabberBottomSheet(
                 }
             )
             val sendBtn = TextView(context).apply {
-                text = "Kirim"
-                setTextColor(Color.WHITE)
+                text = context.getString(R.string.send)
+                setTextColor(onSolid)
                 textSize = 11f
                 setTypeface(null, Typeface.BOLD)
-                setBackgroundResource(R.drawable.bg_btn_blue)
-                setPadding(dp(12), dp(5), dp(12), dp(5))
+                setBackgroundResource(R.drawable.bg_btn_inverted)
+                setPadding(dp(14), dp(6), dp(14), dp(6))
                 setOnClickListener {
                     sendToFilger(
                         binding = binding,
@@ -398,8 +401,9 @@ class FilgerGrabberBottomSheet(
 
         binding.capturedMediaContainer.removeAllViews()
         if (mediaItems.isEmpty()) {
+            binding.tvStreamsHeader.visibility = View.GONE
             val emptyTv = TextView(context).apply {
-                text = "Putar video di halaman untuk mendeteksi stream, atau gunakan Send Page / Probe."
+                text = context.getString(R.string.filger_empty_media)
                 setTextColor(ContextCompat.getColor(context, R.color.sph_text_secondary))
                 textSize = 12f
                 gravity = Gravity.CENTER
@@ -407,6 +411,8 @@ class FilgerGrabberBottomSheet(
             }
             binding.capturedMediaContainer.addView(emptyTv)
         } else {
+            binding.tvStreamsHeader.visibility = View.VISIBLE
+            binding.tvStreamsHeader.text = context.getString(R.string.filger_streams_header, mediaItems.size)
             for (item in mediaItems) {
                 binding.capturedMediaContainer.addView(buildMediaCard(binding, item))
             }
@@ -424,10 +430,11 @@ class FilgerGrabberBottomSheet(
     }
 
     private fun buildMediaCard(binding: SheetFilgerGrabberBinding, item: CapturedMediaItem): View {
+        val onSolid = ContextCompat.getColor(context, R.color.sph_accent_on_solid)
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.bg_card_elevated)
-            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setPadding(dp(14), dp(12), dp(14), dp(12))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -441,22 +448,22 @@ class FilgerGrabberBottomSheet(
 
         val badge = TextView(context).apply {
             text = item.format
-            setTextColor(Color.WHITE)
+            setTextColor(onSolid)
             textSize = 10f
             setTypeface(null, Typeface.BOLD)
-            setBackgroundResource(if (item.category == "stream") R.drawable.bg_btn_blue else R.drawable.bg_btn_primary)
-            setPadding(dp(7), dp(3), dp(7), dp(3))
+            setBackgroundResource(R.drawable.bg_btn_inverted)
+            setPadding(dp(8), dp(3), dp(8), dp(3))
         }
         topRow.addView(badge)
 
         if (item.quality.isNotBlank()) {
             val qBadge = TextView(context).apply {
                 text = item.quality
-                setTextColor(ContextCompat.getColor(context, R.color.sph_emerald))
+                setTextColor(ContextCompat.getColor(context, R.color.sph_text_primary))
                 textSize = 10f
                 setTypeface(null, Typeface.BOLD)
-                setBackgroundResource(R.drawable.bg_emerald_soft)
-                setPadding(dp(7), dp(3), dp(7), dp(3))
+                setBackgroundResource(R.drawable.bg_shield_pill)
+                setPadding(dp(8), dp(3), dp(8), dp(3))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -474,7 +481,7 @@ class FilgerGrabberBottomSheet(
         topRow.addView(
             TextView(context).apply {
                 text = metaRight.joinToString(" · ")
-                setTextColor(ContextCompat.getColor(context, R.color.sph_text_secondary))
+                setTextColor(ContextCompat.getColor(context, R.color.sph_text_muted))
                 textSize = 10f
                 gravity = Gravity.END
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -499,7 +506,7 @@ class FilgerGrabberBottomSheet(
             TextView(context).apply {
                 text = item.suggestedName.ifBlank { item.filename.ifBlank { item.url } }
                 setTextColor(ContextCompat.getColor(context, R.color.sph_text_primary))
-                textSize = 12f
+                textSize = 13f
                 setTypeface(null, Typeface.BOLD)
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.MIDDLE
@@ -508,8 +515,8 @@ class FilgerGrabberBottomSheet(
         titleCol.addView(
             TextView(context).apply {
                 text = UrlUtils.displayHost(item.url)
-                setTextColor(ContextCompat.getColor(context, R.color.sph_text_secondary))
-                textSize = 10f
+                setTextColor(ContextCompat.getColor(context, R.color.sph_text_muted))
+                textSize = 11f
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
             }
@@ -519,7 +526,11 @@ class FilgerGrabberBottomSheet(
         if (item.variants.size > 1) {
             val isExpanded = item.id in expandedItemIds
             val varBtn = TextView(context).apply {
-                text = if (isExpanded) "Tutup ▲" else "${item.variants.size} kualitas ▼"
+                text = if (isExpanded) {
+                    context.getString(R.string.filger_qualities_hide)
+                } else {
+                    context.getString(R.string.filger_qualities_more, item.variants.size)
+                }
                 setTextColor(ContextCompat.getColor(context, R.color.sph_text_secondary))
                 textSize = 11f
                 setPadding(dp(8), dp(6), dp(8), dp(6))
@@ -532,12 +543,12 @@ class FilgerGrabberBottomSheet(
         }
 
         val sendBtn = TextView(context).apply {
-            text = "Kirim"
-            setTextColor(Color.WHITE)
+            text = context.getString(R.string.send)
+            setTextColor(onSolid)
             textSize = 11f
             setTypeface(null, Typeface.BOLD)
-            setBackgroundResource(R.drawable.bg_btn_blue)
-            setPadding(dp(12), dp(6), dp(12), dp(6))
+            setBackgroundResource(R.drawable.bg_btn_inverted)
+            setPadding(dp(14), dp(6), dp(14), dp(6))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -584,12 +595,12 @@ class FilgerGrabberBottomSheet(
                 )
                 vRow.addView(
                     TextView(context).apply {
-                        text = "Kirim"
-                        setTextColor(Color.WHITE)
+                        text = context.getString(R.string.send)
+                        setTextColor(ContextCompat.getColor(context, R.color.sph_text_primary))
                         textSize = 10f
                         setTypeface(null, Typeface.BOLD)
-                        setBackgroundResource(R.drawable.bg_btn_primary)
-                        setPadding(dp(10), dp(4), dp(10), dp(4))
+                        setBackgroundResource(R.drawable.bg_btn_outline)
+                        setPadding(dp(12), dp(5), dp(12), dp(5))
                         setOnClickListener {
                             sendToFilger(
                                 binding = binding,
@@ -614,7 +625,7 @@ class FilgerGrabberBottomSheet(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundResource(R.drawable.bg_card)
-            setPadding(dp(8), dp(4), dp(8), dp(4))
+            setPadding(dp(10), dp(4), dp(10), dp(4))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -634,8 +645,8 @@ class FilgerGrabberBottomSheet(
 
         row.addView(
             TextView(context).apply {
-                text = "Kirim"
-                setTextColor(ContextCompat.getColor(context, R.color.sph_text_secondary))
+                text = context.getString(R.string.send)
+                setTextColor(ContextCompat.getColor(context, R.color.sph_text_primary))
                 textSize = 11f
                 setTypeface(null, Typeface.BOLD)
                 setPadding(dp(10), dp(4), dp(10), dp(4))
@@ -665,7 +676,7 @@ class FilgerGrabberBottomSheet(
         includeSelectedSubs: Boolean,
     ) {
         if (!app.prefs.isFilgerConfigured) {
-            toast("Hubungkan server Filger dulu")
+            toast(context.getString(R.string.filger_connect_first))
             switchTab(binding, 2)
             return
         }
@@ -692,16 +703,16 @@ class FilgerGrabberBottomSheet(
         scope.launch {
             val res = app.filgerApi.sendDownload(req)
             res.onSuccess { name ->
-                toast("Terkirim ke Filger: $name")
+                toast(context.getString(R.string.filger_sent, name))
             }.onFailure { err ->
-                toast("Gagal kirim: ${err.message}")
+                toast(context.getString(R.string.filger_send_failed, err.message ?: ""))
             }
         }
     }
 
     private fun startQueuePolling(binding: SheetFilgerGrabberBinding) {
         if (!app.prefs.isFilgerConfigured) {
-            binding.tvQueueSummary.text = "Server Filger belum terhubung"
+            binding.tvQueueSummary.text = context.getString(R.string.filger_queue_not_connected)
             binding.queueListContainer.removeAllViews()
             return
         }
@@ -712,7 +723,7 @@ class FilgerGrabberBottomSheet(
                 res.onSuccess { tasks ->
                     renderQueue(binding, tasks)
                 }.onFailure { err ->
-                    binding.tvQueueSummary.text = err.message ?: "Gagal memuat antrean"
+                    binding.tvQueueSummary.text = err.message ?: context.getString(R.string.filger_queue_load_failed)
                 }
                 delay(2000L)
             }
@@ -721,13 +732,13 @@ class FilgerGrabberBottomSheet(
 
     private fun renderQueue(binding: SheetFilgerGrabberBinding, tasks: List<FilgerDownloadTask>) {
         val active = tasks.count { it.status == "downloading" || it.status == "queued" || it.status == "merging" }
-        binding.tvQueueSummary.text = "${tasks.size} tugas · $active aktif"
+        binding.tvQueueSummary.text = context.getString(R.string.filger_queue_summary, tasks.size, active)
         binding.queueListContainer.removeAllViews()
 
         if (tasks.isEmpty()) {
             binding.queueListContainer.addView(
                 TextView(context).apply {
-                    text = "Antrean Filger kosong"
+                    text = context.getString(R.string.filger_queue_empty)
                     setTextColor(ContextCompat.getColor(context, R.color.sph_text_secondary))
                     textSize = 12f
                     gravity = Gravity.CENTER
@@ -771,7 +782,7 @@ class FilgerGrabberBottomSheet(
             card.addView(
                 TextView(context).apply {
                     text = stats
-                    setTextColor(ContextCompat.getColor(context, R.color.sph_text_secondary))
+                    setTextColor(ContextCompat.getColor(context, R.color.sph_text_muted))
                     textSize = 10f
                     setPadding(0, dp(3), 0, dp(6))
                 }
@@ -780,6 +791,7 @@ class FilgerGrabberBottomSheet(
             val pb = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
                 max = 100
                 progress = pct
+                progressTintList = ContextCompat.getColorStateList(context, R.color.sph_accent_solid)
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(4))
             }
             card.addView(pb)
@@ -798,13 +810,15 @@ class FilgerGrabberBottomSheet(
                     TextView(context).apply {
                         text = label
                         setTextColor(
-                            if (danger) Color.parseColor("#F87171")
-                            else ContextCompat.getColor(context, R.color.sph_text_primary)
+                            ContextCompat.getColor(
+                                context,
+                                if (danger) R.color.sph_status_danger else R.color.sph_text_primary,
+                            )
                         )
                         textSize = 11f
                         setTypeface(null, Typeface.BOLD)
-                        setBackgroundResource(R.drawable.bg_card)
-                        setPadding(dp(10), dp(4), dp(10), dp(4))
+                        setBackgroundResource(R.drawable.bg_btn_outline)
+                        setPadding(dp(12), dp(5), dp(12), dp(5))
                         layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.WRAP_CONTENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -812,7 +826,7 @@ class FilgerGrabberBottomSheet(
                         setOnClickListener {
                             scope.launch {
                                 app.filgerApi.controlDownload(task.id, action).onFailure {
-                                    toast(it.message ?: "Gagal")
+                                    toast(it.message ?: context.getString(R.string.failed_prefix, ""))
                                 }
                                 app.filgerApi.getQueue().onSuccess { renderQueue(binding, it) }
                             }
@@ -823,18 +837,18 @@ class FilgerGrabberBottomSheet(
 
             when (task.status.lowercase()) {
                 "downloading", "queued" -> {
-                    if (task.resumable) addAction("Pause", "pause")
-                    addAction("Batal", "cancel", danger = true)
+                    if (task.resumable) addAction(context.getString(R.string.filger_pause), "pause")
+                    addAction(context.getString(R.string.cancel), "cancel", danger = true)
                 }
                 "paused" -> {
-                    addAction("Resume", "resume")
-                    addAction("Batal", "cancel", danger = true)
+                    addAction(context.getString(R.string.filger_resume), "resume")
+                    addAction(context.getString(R.string.cancel), "cancel", danger = true)
                 }
                 "failed", "canceled" -> {
-                    addAction("Retry", "retry")
-                    addAction("Hapus", "delete", danger = true)
+                    addAction(context.getString(R.string.filger_retry), "retry")
+                    addAction(context.getString(R.string.delete), "delete", danger = true)
                 }
-                else -> addAction("Hapus", "delete", danger = true)
+                else -> addAction(context.getString(R.string.delete), "delete", danger = true)
             }
 
             card.addView(actionsRow)
@@ -846,22 +860,22 @@ class FilgerGrabberBottomSheet(
         val url = binding.etFilgerUrl.text?.toString().orEmpty().trim()
         val token = binding.etFilgerToken.text?.toString().orEmpty().trim()
         if (url.isBlank() || token.isBlank()) {
-            toast("Isi Server URL dan API Token")
+            toast(context.getString(R.string.filger_fill_url_token))
             return
         }
-        binding.btnFilgerTestSave.text = "Menghubungkan..."
+        binding.btnFilgerTestSave.text = context.getString(R.string.filger_connecting)
         binding.btnFilgerTestSave.isEnabled = false
         scope.launch {
             val res = app.filgerApi.testConnection(url, token)
-            binding.btnFilgerTestSave.text = "Test & Save Connection"
+            binding.btnFilgerTestSave.text = context.getString(R.string.filger_test_save)
             binding.btnFilgerTestSave.isEnabled = true
             res.onSuccess { info ->
                 updateHeaderStatus(binding)
                 populateMountsSpinner(binding, info.mounts)
-                toast("Terhubung sebagai ${info.username}")
+                toast(context.getString(R.string.filger_connected_as, info.username))
                 switchTab(binding, 0)
             }.onFailure { err ->
-                toast("Gagal terhubung: ${err.message}")
+                toast(context.getString(R.string.filger_connect_failed, err.message ?: ""))
             }
         }
     }

@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/tabGroupModalScrim"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:paddingHorizontal="14dp"
+    android:paddingVertical="36dp">
+
+    <!-- Floating Rounded Tab Group Card (Exact Screenshot 3 UX in iOS Safari Styling) -->
+    <LinearLayout
+        android:id="@+id/tabGroupModalCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/bg_tab_group_modal"
+        android:elevation="16dp"
+        android:orientation="vertical"
+        android:paddingTop="8dp"
+        android:paddingBottom="10dp">
+
+        <!-- Header: ← Back · Folder + Editable Title · + Add · ⋮ Menu -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="6dp">
+
+            <ImageButton
+                android:id="@+id/btnGroupModalBack"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/back"
+                android:padding="10dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_ios_chevron_back"
+                app:tint="@color/sph_ios_blue" />
+
+            <LinearLayout
+                android:id="@+id/btnGroupModalTitleRow"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="2dp"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="6dp">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginEnd="8dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_folder"
+                    app:tint="@color/sph_ios_blue" />
+
+                <TextView
+                    android:id="@+id/tvGroupModalTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:letterSpacing="-0.01"
+                    android:singleLine="true"
+                    android:textColor="@color/sph_text_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btnGroupModalAdd"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/new_tab"
+                android:padding="10dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_plus"
+                app:tint="@color/sph_ios_blue" />
+
+            <ImageButton
+                android:id="@+id/btnGroupModalMore"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/menu"
+                android:padding="10dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_menu_more"
+                app:tint="@color/sph_text_primary" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0.5dp"
+            android:background="@color/sph_hairline" />
+
+        <!-- 2-Column Live Preview Grid of Tabs inside this Group -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvGroupTabs"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipToPadding="false"
+            android:overScrollMode="ifContentScrolls"
+            android:paddingHorizontal="8dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="6dp" />
+    </LinearLayout>
+</FrameLayout>

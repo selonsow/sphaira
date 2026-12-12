@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sphaira</string>
+    <string name="brand_wordmark">sphaira</string>
+
+    <!-- Common -->
+    <string name="save">保存</string>
+    <string name="cancel">取消</string>
+    <string name="delete">删除</string>
+    <string name="close">关闭</string>
+    <string name="open">打开</string>
+    <string name="add">添加</string>
+    <string name="copy">复制</string>
+    <string name="share">分享</string>
+    <string name="edit_url">编辑网址</string>
+    <string name="back">后退</string>
+    <string name="forward">前进</string>
+    <string name="reload">刷新</string>
+    <string name="home">主页</string>
+    <string name="later">稍后</string>
+    <string name="search">搜索</string>
+    <string name="send">发送</string>
+    <string name="update">更新</string>
+    <string name="updating">更新中…</string>
+    <string name="apply">应用</string>
+    <string name="active">当前</string>
+    <string name="empty_data">暂无数据</string>
+    <string name="failed_prefix">失败: %1$s</string>
+
+    <!-- Home & Floating Capsule -->
+    <string name="search_hint">搜索或输入网站名称</string>
+    <string name="incognito_search_hint">无痕搜索</string>
+    <string name="safari_favorites">个人收藏</string>
+    <string name="safari_privacy_report">隐私报告</string>
+    <string name="safari_privacy_sub">已阻止跟踪器分析您的浏览记录</string>
+    <string name="safari_privacy_doh_sub">已阻止跟踪器 · DoH 已启用</string>
+    <string name="safari_privacy_proxy_sub">已阻止跟踪器 · 代理已启用</string>
+    <string name="safari_done">完成</string>
+    <string name="safari_tabs">标签页</string>
+    <string name="home_stats_blocked">已拦截 %1$s 次</string>
+    <string name="home_stats_doh_blocked">DoH · 已拦截 %1$s</string>
+    <string name="home_stats_proxy_blocked">代理 · 已拦截 %1$s</string>
+    <string name="filger_chip_count">Filger · %1$d</string>
+    <string name="add_shortcut_title">添加快捷方式</string>
+    <string name="delete_shortcut_title">删除 %1$s？</string>
+    <string name="shortcut_title_hint">名称</string>
+    <string name="shortcut_url_hint">https://…</string>
+    <string name="url_copied">已复制网址</string>
+    <string name="popup_blocked">已拦截弹窗</string>
+
+    <!-- Omnibox -->
+    <string name="omnibox_local_header">本地建议 · 零遥测</string>
+    <string name="find_in_page_hint">页内查找…</string>
+    <string name="find_prev">上一个</string>
+    <string name="find_next">下一个</string>
+
+    <!-- Element Picker -->
+    <string name="pick_element">选取元素</string>
+    <string name="picker_short">选取</string>
+    <string name="parent_up">父元素 ↑</string>
+    <string name="hide">隐藏</string>
+    <string name="picker_rule_header">元素规则 · SQLITE</string>
+    <string name="element_hidden_permanently">已永久隐藏该元素</string>
+
+    <!-- Shields Sheet -->
+    <string name="shields">护盾</string>
+    <string name="shields_global">全局设置</string>
+    <string name="shields_active_rules">%1$s 条启用规则</string>
+    <string name="shields_blocked_page">本页已拦截</string>
+    <string name="shield_mode_standard">标准</string>
+    <string name="shield_mode_aggressive">强力</string>
+    <string name="shield_ads_trackers">广告与追踪器</string>
+    <string name="shield_popups">拦截弹窗与跳转</string>
+    <string name="shield_https_only">仅限 HTTPS</string>
+    <string name="shield_block_js">拦截 JavaScript</string>
+    <string name="shield_anti_fp">防指纹追踪</string>
+    <string name="filter_lists">过滤规则</string>
+
+    <!-- Quick Menu Sheet -->
+    <string name="menu">菜单</string>
+    <string name="copy_url">复制网址</string>
+    <string name="menu_save">收藏</string>
+    <string name="menu_saved">已收藏</string>
+    <string name="bookmarks">书签</string>
+    <string name="history">历史</string>
+    <string name="downloads">下载</string>
+    <string name="menu_find">查找</string>
+    <string name="menu_desktop">桌面版</string>
+    <string name="menu_dark">深色</string>
+    <string name="menu_reader">阅读</string>
+    <string name="userscripts">脚本</string>
+    <string name="menu_clear">清理</string>
+    <string name="settings">设置</string>
+    <string name="bookmark_added">已添加到书签</string>
+    <string name="bookmark_removed">已移除书签</string>
+    <string name="desktop_mode_on">已切换桌面版</string>
+    <string name="mobile_mode_on">已切换移动版</string>
+    <string name="force_dark_on">网页深色已开启</string>
+    <string name="force_dark_off">网页深色已关闭</string>
+    <string name="clear_data_title">清除浏览数据？</string>
+    <string name="clear_data_msg">历史记录、Cookie 与缓存将被永久删除。</string>
+    <string name="clear_data_done">已清除浏览数据</string>
+
+    <!-- Private / Incognito & Lock Screen -->
+    <string name="incognito">无痕</string>
+    <string name="private_mode_title">无痕模式</string>
+    <string name="private_badge_isolated">独立隔离 · 无痕</string>
+    <string name="incognito_sub">关闭后自动销毁历史、Cookie 与会话。</string>
+    <string name="private_guar_1">关闭后自动销毁 Cookie 与历史</string>
+    <string name="private_guar_2">后台多任务界面自动模糊保护</string>
+    <string name="private_guar_3">切回应用时生物识别解锁</string>
+    <string name="close_all_private">关闭全部无痕标签</string>
+    <string name="incognito_locked">无痕模式已锁定</string>
+    <string name="locked_tab_count">隐私会话已完全隐藏</string>
+    <string name="open_in_new_tab_group">在标签组的新标签页打开</string>
+    <string name="opened_in_group">已在标签组中打开</string>
+    <string name="unlock">解锁 (生物识别 / PIN)</string>
+    <string name="close_all_tabs">关闭并清除全部无痕标签</string>
+    <string name="regular_tabs">返回普通标签</string>
+    <string name="biometric_prompt_title">解锁无痕模式</string>
+    <string name="biometric_prompt_subtitle">验证身份以继续隐私会话</string>
+    <string name="pin_unlock_hint">输入无痕 PIN</string>
+    <string name="pin_wrong">PIN 错误</string>
+    <string name="pin_setup_title">设置无痕 PIN</string>
+    <string name="pin_setup_hint">4–8 位数字 PIN</string>
+    <string name="pin_saved">PIN 已保存</string>
+    <string name="pin_min_digits">至少 4 位数字</string>
+
+    <!-- Tab Switcher -->
+    <string name="tabs_regular_count">普通 · %1$d</string>
+    <string name="tabs_private_count">无痕 · %1$d</string>
+    <string name="tabs_private_locked_count">无痕 · %1$d 🔒</string>
+    <string name="new_tab">+ 新标签</string>
+    <string name="new_private">+ 无痕</string>
+    <string name="close_all">全部关闭</string>
+    <string name="tab_new_title">新标签页</string>
+    <string name="tab_home_subtitle">主页</string>
+    <string name="tab_private_subtitle">无痕标签</string>
+    <string name="tab_shield_blocked">护盾 %1$d</string>
+    <string name="tab_hibernated">已休眠 · 0 MB</string>
+    <string name="close_tab_desc">关闭标签</string>
+    <string name="tab_groups">标签页组</string>
+    <string name="tab_group_default_name">分组 %1$d</string>
+    <string name="tab_group_new">新建标签页组</string>
+    <string name="tab_group_name_hint">标签页组名称</string>
+    <string name="tab_group_rename">重命名</string>
+    <string name="tab_group_ungroup">取消分组</string>
+    <string name="tab_group_delete">关闭标签页组</string>
+    <string name="tab_group_move_to">移至标签页组</string>
+    <string name="tab_group_remove_from">移出分组</string>
+    <string name="tab_group_tab_count">%1$d 个标签</string>
+    <string name="tab_group_empty_hint">点按 + 在此打开标签页</string>
+
+    <!-- Filger Grabber -->
+    <string name="filger_grabber">Filger</string>
+    <string name="filger_not_connected">未连接</string>
+    <string name="filger_tab_grabber">嗅探</string>
+    <string name="filger_tab_queue">队列</string>
+    <string name="filger_tab_server">服务器</string>
+    <string name="filger_default_mount">默认存储</string>
+    <string name="filger_cookies">Cookie</string>
+    <string name="filger_send_page">发送页面</string>
+    <string name="filger_probe">探测</string>
+    <string name="filger_probing">探测中…</string>
+    <string name="filger_probe_failed">探测失败</string>
+    <string name="filger_probe_result">探测结果</string>
+    <string name="filger_rescan">重新扫描</string>
+    <string name="filger_browse">选择目录</string>
+    <string name="filger_streams_header">检测到媒体流 · %1$d</string>
+    <string name="filger_empty_media">播放页面视频以自动捕获流，或使用发送页面 / 探测。</string>
+    <string name="filger_subtitles">字幕</string>
+    <string name="filger_qualities_more">%1$d 清晰度 ▼</string>
+    <string name="filger_qualities_hide">收起 ▲</string>
+    <string name="filger_queue_loading">正在加载队列…</string>
+    <string name="filger_queue_summary">%1$d 个任务 · %2$d 进行中</string>
+    <string name="filger_queue_empty">Filger 队列为空</string>
+    <string name="filger_queue_not_connected">Filger 服务器未连接</string>
+    <string name="filger_queue_load_failed">加载队列失败</string>
+    <string name="filger_open_ui">打开 Filger 面板 ↗</string>
+    <string name="filger_quick_connect">快速连接</string>
+    <string name="filger_quick_connect_hint">filger-connect:… 或 url|flg_…</string>
+    <string name="filger_quick_connect_invalid">快速连接格式无效</string>
+    <string name="filger_url_hint">服务器地址 (https://…)</string>
+    <string name="filger_token_hint">API 令牌 (flg_…)</string>
+    <string name="filger_test_save">测试并保存连接</string>
+    <string name="filger_connecting">连接中…</string>
+    <string name="filger_connected_as">已连接: %1$s</string>
+    <string name="filger_connect_failed">连接失败: %1$s</string>
+    <string name="filger_fill_url_token">请输入服务器地址与 API 令牌</string>
+    <string name="filger_connect_first">请先连接 Filger 服务器</string>
+    <string name="filger_open_page_first">请先打开网页</string>
+    <string name="filger_url_missing">未设置 Filger 服务器地址</string>
+    <string name="filger_auto_subs">自动匹配字幕</string>
+    <string name="filger_filter_segs">过滤 HLS/DASH 分片</string>
+    <string name="filger_dir_select">✓ 选择: %1$s</string>
+    <string name="filger_dir_up">.. (返回 %1$s)</string>
+    <string name="filger_dir_failed">读取目录失败</string>
+    <string name="filger_sent">已发送至 Filger: %1$s</string>
+    <string name="filger_send_failed">发送失败: %1$s</string>
+    <string name="filger_pause">暂停</string>
+    <string name="filger_resume">继续</string>
+    <string name="filger_retry">重试</string>
+
+    <!-- Context Menus & Downloads -->
+    <string name="download_file_title">下载文件</string>
+    <string name="download_local_device">本地下载 (本机)</string>
+    <string name="download_local_short">本地下载</string>
+    <string name="send_to_filger_server">发送到 Filger 服务器</string>
+    <string name="send_to_filger_short">发送到 Filger</string>
+    <string name="downloading_toast">正在下载…</string>
+    <string name="open_in_new_tab">新标签页打开</string>
+    <string name="open_in_private">无痕模式打开</string>
+    <string name="external_app_title">打开外部应用？</string>
+    <string name="no_app_for_link">没有可打开此链接的应用</string>
+    <string name="no_app_for_file">没有可打开此文件的应用</string>
+    <string name="site_permission_title">网站权限</string>
+    <string name="site_permission_msg">%1$s 请求访问设备权限。</string>
+    <string name="site_permission_this_site">此网站</string>
+    <string name="allow">允许</string>
+    <string name="deny">拒绝</string>
+
+    <!-- Settings -->
+    <string name="settings_sec_network">网络 · 自由访问</string>
+    <string name="settings_sec_privacy">隐私与安全</string>
+    <string name="settings_sec_appearance">外观与导航</string>
+    <string name="settings_doh_provider">DoH 服务器</string>
+    <string name="settings_doh_custom_hint">https://custom-doh.example/dns-query</string>
+    <string name="settings_proxy_host_hint">主机 (127.0.0.1)</string>
+    <string name="settings_proxy_port_hint">端口</string>
+    <string name="settings_proxy_user_hint">用户名 (可选)</string>
+    <string name="settings_proxy_pass_hint">密码 (可选)</string>
+    <string name="settings_save_test">保存并测试</string>
+    <string name="settings_testing">测试中…</string>
+    <string name="settings_connected_ms">%1$d ms · 已连接</string>
+    <string name="settings_strip_params">移除追踪参数 (utm_*)</string>
+    <string name="settings_block_3p_cookies">拦截第三方 Cookie</string>
+    <string name="settings_anti_fp_webrtc">防指纹与 WebRTC 保护</string>
+    <string name="settings_lock_private">锁定无痕标签 (生物识别)</string>
+    <string name="settings_hide_recents">最近任务中隐藏预览</string>
+    <string name="settings_clear_exit">退出时清除数据</string>
+    <string name="settings_search_engine">搜索引擎</string>
+    <string name="settings_theme">主题</string>
+    <string name="theme_oled_dark">OLED 纯黑</string>
+    <string name="theme_alabaster_light">雪白浅色</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="settings_language">语言</string>
+    <string name="language_system">跟随设备语言</string>
+    <string name="settings_auto_hide_capsule">滚动时自动收起胶囊栏</string>
+    <string name="settings_force_dark_web">强制网页深色</string>
+
+    <!-- Secondary List Screens -->
+    <string name="bookmarks_empty">暂无书签</string>
+    <string name="history_empty">暂无历史记录</string>
+    <string name="history_clear_confirm">清除全部浏览历史？</string>
+    <string name="downloads_empty">暂无下载记录</string>
+    <string name="filters_updated">规则已更新 (%1$d 成功)</string>
+    <string name="filters_updated_with_fail">规则已更新 (%1$d 成功, %2$d 失败)</string>
+    <string name="filters_add_title">添加规则订阅 URL</string>
+    <string name="filters_name_hint">规则列表名称</string>
+    <string name="filters_url_hint">https://…/filter.txt</string>
+    <string name="filters_invalid_input">请输入有效名称和网址</string>
+    <string name="filters_builtin">内置离线规则</string>
+    <string name="filters_rule_count">%1$d 条规则</string>
+    <string name="filters_not_downloaded">未下载</string>
+    <string name="filters_add_row">+ 添加过滤列表 (URL)</string>
+    <string name="filters_add_row_sub">支持 AdBlock / EasyList / Hosts 格式</string>
+    <string name="filters_element_prefix">元素: %1$s</string>
+    <string name="userscripts_add">+ 添加</string>
+    <string name="userscripts_empty">暂无用户脚本</string>
+    <string name="userscripts_new_title">新建脚本</string>
+    <string name="userscripts_edit_title">编辑脚本</string>
+    <string name="userscripts_code_empty">脚本内容不能为空</string>
+</resources>

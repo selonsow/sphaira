@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="34dp"
+    android:height="34dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Clean iOS Green Shield Check for Adblock Test -->
+    <path
+        android:fillColor="#34C759"
+        android:pathData="M24,5 L39,11.2 L39,23.5 C39,33.2 32.5,40.4 24,43.5 C15.5,40.4 9,33.2 9,23.5 L9,11.2 Z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M17.5,24.2 L22,28.7 L31.2,19.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3.4" />
+</vector>

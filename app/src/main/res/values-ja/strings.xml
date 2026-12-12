@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sphaira</string>
+    <string name="brand_wordmark">sphaira</string>
+
+    <!-- Common -->
+    <string name="save">保存</string>
+    <string name="cancel">キャンセル</string>
+    <string name="delete">削除</string>
+    <string name="close">閉じる</string>
+    <string name="open">開く</string>
+    <string name="add">追加</string>
+    <string name="copy">コピー</string>
+    <string name="share">共有</string>
+    <string name="edit_url">URL編集</string>
+    <string name="back">戻る</string>
+    <string name="forward">進む</string>
+    <string name="reload">更新</string>
+    <string name="home">ホーム</string>
+    <string name="later">後で</string>
+    <string name="search">検索</string>
+    <string name="send">送信</string>
+    <string name="update">更新</string>
+    <string name="updating">更新中…</string>
+    <string name="apply">適用</string>
+    <string name="active">有効</string>
+    <string name="empty_data">データなし</string>
+    <string name="failed_prefix">失敗: %1$s</string>
+
+    <!-- Home & Floating Capsule -->
+    <string name="search_hint">検索またはWebサイト名を入力</string>
+    <string name="incognito_search_hint">プライベート検索</string>
+    <string name="safari_favorites">お気に入り</string>
+    <string name="safari_privacy_report">プライバシーレポート</string>
+    <string name="safari_privacy_sub">トラッカーのプロファイリングを防止</string>
+    <string name="safari_privacy_doh_sub">トラッカーを防止 · DoH有効</string>
+    <string name="safari_privacy_proxy_sub">トラッカーを防止 · Proxy有効</string>
+    <string name="safari_done">完了</string>
+    <string name="safari_tabs">タブ</string>
+    <string name="home_stats_blocked">%1$s 件ブロック</string>
+    <string name="home_stats_doh_blocked">DoH · %1$s 件ブロック</string>
+    <string name="home_stats_proxy_blocked">Proxy · %1$s 件ブロック</string>
+    <string name="filger_chip_count">Filger · %1$d</string>
+    <string name="add_shortcut_title">ショートカットを追加</string>
+    <string name="delete_shortcut_title">%1$s を削除しますか？</string>
+    <string name="shortcut_title_hint">タイトル</string>
+    <string name="shortcut_url_hint">https://…</string>
+    <string name="url_copied">URLをコピーしました</string>
+    <string name="popup_blocked">ポップアップをブロック</string>
+
+    <!-- Omnibox -->
+    <string name="omnibox_local_header">ローカル · テレメトリなし</string>
+    <string name="find_in_page_hint">ページ内検索…</string>
+    <string name="find_prev">前へ</string>
+    <string name="find_next">次へ</string>
+
+    <!-- Element Picker -->
+    <string name="pick_element">要素を選択</string>
+    <string name="picker_short">ピッカー</string>
+    <string name="parent_up">親要素 ↑</string>
+    <string name="hide">非表示</string>
+    <string name="picker_rule_header">非表示ルール · SQLITE</string>
+    <string name="element_hidden_permanently">要素を永続的に非表示にしました</string>
+
+    <!-- Shields Sheet -->
+    <string name="shields">シールド</string>
+    <string name="shields_global">グローバル設定</string>
+    <string name="shields_active_rules">%1$s ルール有効</string>
+    <string name="shields_blocked_page">このページでブロック</string>
+    <string name="shield_mode_standard">標準</string>
+    <string name="shield_mode_aggressive">厳格</string>
+    <string name="shield_ads_trackers">広告・トラッカー</string>
+    <string name="shield_popups">ポップアップ・リダイレクト</string>
+    <string name="shield_https_only">HTTPSのみ</string>
+    <string name="shield_block_js">JavaScriptをブロック</string>
+    <string name="shield_anti_fp">フィンガープリント防止</string>
+    <string name="filter_lists">フィルター</string>
+
+    <!-- Quick Menu Sheet -->
+    <string name="menu">メニュー</string>
+    <string name="copy_url">URLをコピー</string>
+    <string name="menu_save">保存</string>
+    <string name="menu_saved">保存済み</string>
+    <string name="bookmarks">ブックマーク</string>
+    <string name="history">履歴</string>
+    <string name="downloads">ダウンロード</string>
+    <string name="menu_find">検索</string>
+    <string name="menu_desktop">PC版</string>
+    <string name="menu_dark">ダーク</string>
+    <string name="menu_reader">リーダー</string>
+    <string name="userscripts">スクリプト</string>
+    <string name="menu_clear">消去</string>
+    <string name="settings">設定</string>
+    <string name="bookmark_added">ブックマークに追加</string>
+    <string name="bookmark_removed">ブックマークから削除</string>
+    <string name="desktop_mode_on">PC版サイト有効</string>
+    <string name="mobile_mode_on">モバイル版有効</string>
+    <string name="force_dark_on">強制ダーク有効</string>
+    <string name="force_dark_off">強制ダーク無効</string>
+    <string name="clear_data_title">閲覧データを消去しますか？</string>
+    <string name="clear_data_msg">履歴、Cookie、キャッシュが完全に削除されます。</string>
+    <string name="clear_data_done">閲覧データを消去しました</string>
+
+    <!-- Private / Incognito & Lock Screen -->
+    <string name="incognito">プライベート</string>
+    <string name="private_mode_title">プライベートモード</string>
+    <string name="private_badge_isolated">分離プロファイル · プライベート</string>
+    <string name="incognito_sub">閉じると履歴・Cookie・セッションを削除します。</string>
+    <string name="private_guar_1">Cookie・履歴を終了時に自動消去</string>
+    <string name="private_guar_2">履歴画面で自動的にぼかし保護</string>
+    <string name="private_guar_3">アプリ復帰時に生体認証ロック</string>
+    <string name="close_all_private">プライベートをすべて閉じる</string>
+    <string name="incognito_locked">プライベートロック中</string>
+    <string name="locked_tab_count">プライベートセッション保護中</string>
+    <string name="open_in_new_tab_group">グループ内の新しいタブで開く</string>
+    <string name="opened_in_group">タブグループで開きました</string>
+    <string name="unlock">ロック解除 (生体認証 / PIN)</string>
+    <string name="close_all_tabs">すべてのプライベートタブを削除</string>
+    <string name="regular_tabs">通常タブへ戻る</string>
+    <string name="biometric_prompt_title">プライベートを解除</string>
+    <string name="biometric_prompt_subtitle">認証してセッションを再開</string>
+    <string name="pin_unlock_hint">プライベートPINを入力</string>
+    <string name="pin_wrong">PINが正しくありません</string>
+    <string name="pin_setup_title">プライベートPINを設定</string>
+    <string name="pin_setup_hint">4〜8桁のPIN</string>
+    <string name="pin_saved">PINを保存しました</string>
+    <string name="pin_min_digits">4桁以上入力してください</string>
+
+    <!-- Tab Switcher -->
+    <string name="tabs_regular_count">通常 · %1$d</string>
+    <string name="tabs_private_count">プライベート · %1$d</string>
+    <string name="tabs_private_locked_count">プライベート · %1$d 🔒</string>
+    <string name="new_tab">+ 新規タブ</string>
+    <string name="new_private">+ プライベート</string>
+    <string name="close_all">すべて閉じる</string>
+    <string name="tab_new_title">新しいタブ</string>
+    <string name="tab_home_subtitle">ホーム</string>
+    <string name="tab_private_subtitle">プライベートタブ</string>
+    <string name="tab_shield_blocked">シールド %1$d</string>
+    <string name="tab_hibernated">休止中 · 0 MB</string>
+    <string name="close_tab_desc">タブを閉じる</string>
+    <string name="tab_groups">タブグループ</string>
+    <string name="tab_group_default_name">グループ %1$d</string>
+    <string name="tab_group_new">新規タブグループ</string>
+    <string name="tab_group_name_hint">タブグループ名</string>
+    <string name="tab_group_rename">名前を変更</string>
+    <string name="tab_group_ungroup">グループを解除</string>
+    <string name="tab_group_delete">タブグループを閉じる</string>
+    <string name="tab_group_move_to">タブグループへ移動</string>
+    <string name="tab_group_remove_from">グループから外す</string>
+    <string name="tab_group_tab_count">%1$d 個のタブ</string>
+    <string name="tab_group_empty_hint">＋ をタップしてタブを開く</string>
+
+    <!-- Filger Grabber -->
+    <string name="filger_grabber">Filger</string>
+    <string name="filger_not_connected">未接続</string>
+    <string name="filger_tab_grabber">検出</string>
+    <string name="filger_tab_queue">キュー</string>
+    <string name="filger_tab_server">サーバー</string>
+    <string name="filger_default_mount">既定マウント</string>
+    <string name="filger_cookies">Cookie</string>
+    <string name="filger_send_page">ページ送信</string>
+    <string name="filger_probe">解析</string>
+    <string name="filger_probing">解析中…</string>
+    <string name="filger_probe_failed">解析に失敗しました</string>
+    <string name="filger_probe_result">解析結果</string>
+    <string name="filger_rescan">再スキャン</string>
+    <string name="filger_browse">フォルダ選択</string>
+    <string name="filger_streams_header">検出ストリーム · %1$d</string>
+    <string name="filger_empty_media">動画を再生して検出するか、ページ送信／解析を使用してください。</string>
+    <string name="filger_subtitles">字幕</string>
+    <string name="filger_qualities_more">%1$d 画質 ▼</string>
+    <string name="filger_qualities_hide">閉じる ▲</string>
+    <string name="filger_queue_loading">キュー読込中…</string>
+    <string name="filger_queue_summary">%1$d 件 · %2$d 実行中</string>
+    <string name="filger_queue_empty">キューは空です</string>
+    <string name="filger_queue_not_connected">Filgerサーバー未接続</string>
+    <string name="filger_queue_load_failed">キューの読込に失敗</string>
+    <string name="filger_open_ui">Filger UIを開く ↗</string>
+    <string name="filger_quick_connect">クイック接続</string>
+    <string name="filger_quick_connect_hint">filger-connect:… または url|flg_…</string>
+    <string name="filger_quick_connect_invalid">形式が正しくありません</string>
+    <string name="filger_url_hint">サーバーURL (https://…)</string>
+    <string name="filger_token_hint">APIトークン (flg_…)</string>
+    <string name="filger_test_save">テストして保存</string>
+    <string name="filger_connecting">接続中…</string>
+    <string name="filger_connected_as">%1$s として接続</string>
+    <string name="filger_connect_failed">接続失敗: %1$s</string>
+    <string name="filger_fill_url_token">URLとAPIトークンを入力してください</string>
+    <string name="filger_connect_first">先にFilgerサーバーへ接続してください</string>
+    <string name="filger_open_page_first">先にウェブページを開いてください</string>
+    <string name="filger_url_missing">サーバーURLが未設定です</string>
+    <string name="filger_auto_subs">字幕を自動ペアリング</string>
+    <string name="filger_filter_segs">HLS/DASHセグメント除外</string>
+    <string name="filger_dir_select">✓ 選択: %1$s</string>
+    <string name="filger_dir_up">.. (%1$s へ戻る)</string>
+    <string name="filger_dir_failed">フォルダ読込失敗</string>
+    <string name="filger_sent">Filgerへ送信: %1$s</string>
+    <string name="filger_send_failed">送信失敗: %1$s</string>
+    <string name="filger_pause">一時停止</string>
+    <string name="filger_resume">再開</string>
+    <string name="filger_retry">再試行</string>
+
+    <!-- Context Menus & Downloads -->
+    <string name="download_file_title">ファイルをダウンロード</string>
+    <string name="download_local_device">端末にダウンロード</string>
+    <string name="download_local_short">端末へ保存</string>
+    <string name="send_to_filger_server">Filgerサーバーへ送信</string>
+    <string name="send_to_filger_short">Filgerへ送信</string>
+    <string name="downloading_toast">ダウンロード中…</string>
+    <string name="open_in_new_tab">新しいタブで開く</string>
+    <string name="open_in_private">プライベートで開く</string>
+    <string name="external_app_title">外部アプリを開きますか？</string>
+    <string name="no_app_for_link">このリンクを開けるアプリがありません</string>
+    <string name="no_app_for_file">このファイルを開けるアプリがありません</string>
+    <string name="site_permission_title">サイトの権限</string>
+    <string name="site_permission_msg">%1$s が端末の権限を要求しています。</string>
+    <string name="site_permission_this_site">このサイト</string>
+    <string name="allow">許可</string>
+    <string name="deny">拒否</string>
+
+    <!-- Settings -->
+    <string name="settings_sec_network">ネットワーク · 自由接続</string>
+    <string name="settings_sec_privacy">プライバシー・セキュリティ</string>
+    <string name="settings_sec_appearance">外観・ナビゲーション</string>
+    <string name="settings_doh_provider">DoHサーバー</string>
+    <string name="settings_doh_custom_hint">https://custom-doh.example/dns-query</string>
+    <string name="settings_proxy_host_hint">ホスト (127.0.0.1)</string>
+    <string name="settings_proxy_port_hint">ポート</string>
+    <string name="settings_proxy_user_hint">ユーザー名 (任意)</string>
+    <string name="settings_proxy_pass_hint">パスワード (任意)</string>
+    <string name="settings_save_test">保存してテスト</string>
+    <string name="settings_testing">テスト中…</string>
+    <string name="settings_connected_ms">%1$d ms · 接続済み</string>
+    <string name="settings_strip_params">追跡パラメータ削除 (utm_*)</string>
+    <string name="settings_block_3p_cookies">サードパーティCookie拒否</string>
+    <string name="settings_anti_fp_webrtc">フィンガープリント・WebRTC保護</string>
+    <string name="settings_lock_private">プライベートロック (生体認証)</string>
+    <string name="settings_hide_recents">最近のアプリで非表示</string>
+    <string name="settings_clear_exit">終了時にデータを消去</string>
+    <string name="settings_search_engine">検索エンジン</string>
+    <string name="settings_theme">テーマ</string>
+    <string name="theme_oled_dark">OLED ダーク</string>
+    <string name="theme_alabaster_light">アラバスター ライト</string>
+    <string name="theme_system">システムに従う</string>
+    <string name="settings_language">言語</string>
+    <string name="language_system">端末の言語</string>
+    <string name="settings_auto_hide_capsule">スクロール時にバーを自動収納</string>
+    <string name="settings_force_dark_web">Webページ強制ダーク</string>
+
+    <!-- Secondary List Screens -->
+    <string name="bookmarks_empty">ブックマークはありません</string>
+    <string name="history_empty">履歴はありません</string>
+    <string name="history_clear_confirm">すべての閲覧履歴を削除しますか？</string>
+    <string name="downloads_empty">ダウンロードはありません</string>
+    <string name="filters_updated">フィルター更新完了 (%1$d 件)</string>
+    <string name="filters_updated_with_fail">更新完了 (%1$d 成功, %2$d 失敗)</string>
+    <string name="filters_add_title">フィルターURLを追加</string>
+    <string name="filters_name_hint">リスト名</string>
+    <string name="filters_url_hint">https://…/filter.txt</string>
+    <string name="filters_invalid_input">有効な名前とURLを入力してください</string>
+    <string name="filters_builtin">内蔵オフライン</string>
+    <string name="filters_rule_count">%1$d ルール</string>
+    <string name="filters_not_downloaded">未ダウンロード</string>
+    <string name="filters_add_row">+ フィルターリストを追加 (URL)</string>
+    <string name="filters_add_row_sub">AdBlock / EasyList / Hosts 形式</string>
+    <string name="filters_element_prefix">要素: %1$s</string>
+    <string name="userscripts_add">+ 追加</string>
+    <string name="userscripts_empty">ユーザースクリプトなし</string>
+    <string name="userscripts_new_title">新規スクリプト</string>
+    <string name="userscripts_edit_title">スクリプト編集</string>
+    <string name="userscripts_code_empty">コードが空です</string>
+</resources>

@@ -1,25 +1,31 @@
 package com.sphaira.browser.ui
 
+import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.MutableContextWrapper
 import android.content.pm.ActivityInfo
 import android.content.res.ColorStateList
-import android.graphics.Color
-import android.graphics.RenderEffect
-import android.graphics.Shader
-import android.graphics.drawable.GradientDrawable
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Typeface
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.InputType
+import android.text.TextUtils
 import android.text.TextWatcher
+import android.view.GestureDetector
+import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.widget.ImageView
+import androidx.lifecycle.LifecycleCoroutineScope
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
@@ -27,13 +33,12 @@ import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
-import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -50,12 +55,18 @@ import com.sphaira.browser.browser.SphairaWebViewClient
 import com.sphaira.browser.browser.SphairaWebViewFactory
 import com.sphaira.browser.browser.TabManager
 import com.sphaira.browser.browser.UrlUtils
+import com.sphaira.browser.data.FaviconManager
+import com.sphaira.browser.data.NetworkMode
 import com.sphaira.browser.data.PrivacyCleaner
+import com.sphaira.browser.data.SearchEngine
 import com.sphaira.browser.data.SpeedDialItem
 import com.sphaira.browser.databinding.ActivityMainBinding
 import com.sphaira.browser.databinding.ItemSpeedDialBinding
 import com.sphaira.browser.databinding.ItemSuggestionBinding
 import com.sphaira.browser.filger.FilgerSendDownloadRequest
+import java.net.URLEncoder
+import java.text.NumberFormat
+import kotlin.math.abs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -74,6 +85,10 @@ class MainActivity : AppCompatActivity() {
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     private var pickerHost: String = ""
     private var pickerSelector: String = ""
+    private var isCapsuleCollapsed: Boolean = false
+    private var scrollDeltaAccumulator: Int = 0
+    private var lastCollapseChangeMs: Long = 0L
+    private var appliedThemePref: String = ""
 
     private val openUrlLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -97,37 +112,50 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         app = application as SphairaApp
+        appliedThemePref = app.prefs.themeMode
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        tabManager = TabManager(
-            mediaStore = app.tabMediaStore,
-            onLastIncognitoClosed = {
-                app.incognitoLockManager.policy.onAllIncognitoTabsClosed()
-            },
-        )
+        tabManager = app.tabManager
 
         app.tabMediaStore.onTabMediaChanged = { tabId, count ->
             runOnUiThread {
                 if (tabManager.activeTab?.id == tabId) {
-                    updateFilgerBadge(count)
+                    updateFilgerChip(count)
                 }
             }
         }
+        app.onShieldBlockedCallback = { blockedTab ->
+            runOnUiThread {
+                if (tabManager.activeTab?.id == blockedTab.id) {
+                    updateShieldBadge(blockedTab)
+                }
+            }
+        }
+        app.onPickerSelectedCallback = { host, selector ->
+            runOnUiThread {
+                pickerHost = host
+                pickerSelector = selector
+                binding.pickerRuleCard.visibility = View.VISIBLE
+                binding.tvPickerSelector.text = "$host##$selector"
+            }
+        }
 
+        setupSwipeRefresh()
         setupSpeedDial()
         setupOmniboxOverlay()
-        setupBottomBar()
+        setupLiquidGlassBar()
         setupFindBar()
         setupPickerBar()
         setupIncognitoLockOverlay()
         setupBackNavigation()
         setupWindowInsets()
 
-        // Create initial regular tab & handle external VIEW intent if launched as Default Browser
-        val initialTab = tabManager.createTab(incognito = false, select = true)
+        val initialTab = tabManager.activeTab ?: tabManager.createTab(incognito = false, select = true)
         renderActiveTab(initialTab)
-        handleIncomingIntent(intent)
+        if (savedInstanceState == null) {
+            handleIncomingIntent(intent)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -140,7 +168,9 @@ class MainActivity : AppCompatActivity() {
         if (intent?.action == Intent.ACTION_VIEW) {
             val url = intent.dataString
             if (!url.isNullOrBlank() && (url.startsWith("http://") || url.startsWith("https://"))) {
-                val tab = tabManager.createTab(incognito = false, select = true)
+                captureActiveTabThumbnail()
+                val parentId = tabManager.activeTab?.id
+                val tab = tabManager.createTab(incognito = false, select = true, parentTabId = parentId)
                 renderActiveTab(tab)
                 loadUrlInActiveTab(url)
             }
@@ -149,16 +179,22 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (app.prefs.themeMode != appliedThemePref) {
+            recreate()
+            return
+        }
         refreshHomeStats()
         loadSpeedDials()
         tabManager.activeTab?.webView?.onResume()
+        if (!app.prefs.autoHideCapsule && isCapsuleCollapsed) {
+            setCapsuleCollapsed(false)
+        }
         updatePrivacyAndLockState()
     }
 
     override fun onPause() {
         val active = tabManager.activeTab
         active?.webView?.onPause()
-        // Enforce FLAG_SECURE / recents screenshot hiding before OS snapshots Recent Apps
         val shouldProtect = active?.isIncognito == true ||
             (tabManager.hasIncognitoTabs() && app.incognitoLockManager.policy.isLocked)
         app.incognitoLockManager.applyWindowPrivacy(this, shouldProtect)
@@ -178,29 +214,74 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        val webViews = tabManager.getAllTabs().mapNotNull { it.webView }
-        val shouldClear = isFinishing && app.prefs.clearDataOnExit
-        if (shouldClear) {
-            app.appScope.launch {
-                PrivacyCleaner.clearAllBrowsingData(
-                    context = applicationContext,
-                    repository = app.repository,
-                    activeWebViews = webViews,
-                )
+        binding.webViewContainer.removeAllViews()
+        binding.fullscreenContainer.removeAllViews()
+        app.tabMediaStore.onTabMediaChanged = null
+        app.onShieldBlockedCallback = null
+        app.onPickerSelectedCallback = null
+
+        if (isFinishing) {
+            val webViews = tabManager.getAllTabs().mapNotNull { it.webView }
+            if (app.prefs.clearDataOnExit) {
+                app.appScope.launch {
+                    PrivacyCleaner.clearAllBrowsingData(
+                        context = applicationContext,
+                        repository = app.repository,
+                        activeWebViews = webViews,
+                    )
+                }
+            }
+            tabManager.destroyAll()
+        } else {
+            // Detach baseContext cleanly to prevent leaking old Activity during theme/language recreation
+            tabManager.getAllTabs().mapNotNull { it.webView }.forEach { wv ->
+                (wv.context as? MutableContextWrapper)?.baseContext = applicationContext
             }
         }
-        app.tabMediaStore.onTabMediaChanged = null
-        tabManager.destroyAll()
         super.onDestroy()
     }
 
-    // --- Setup UI Components ---
+    // --- Pull-to-Refresh (Strictly at top of webpage, scrollY == 0) ---
+
+    private fun setupSwipeRefresh() {
+        binding.swipeRefreshWeb.setProgressBackgroundColorSchemeColor(
+            ContextCompat.getColor(this, R.color.sph_surface)
+        )
+        binding.swipeRefreshWeb.setColorSchemeColors(
+            ContextCompat.getColor(this, R.color.sph_ios_blue)
+        )
+
+        binding.swipeRefreshWeb.setOnChildScrollUpCallback { _, _ ->
+            val tab = tabManager.activeTab
+            val wv = tab?.webView
+            val pickerVisible = binding.pickerBar.visibility == View.VISIBLE
+            tab == null || tab.isHome || wv == null || wv.scrollY > 0 || pickerVisible
+        }
+
+        binding.swipeRefreshWeb.setOnRefreshListener {
+            val tab = tabManager.activeTab
+            val wv = tab?.webView
+            if (tab != null && !tab.isHome && wv != null) {
+                wv.reload()
+                lifecycleScope.launch {
+                    delay(4500)
+                    if (binding.swipeRefreshWeb.isRefreshing) {
+                        binding.swipeRefreshWeb.isRefreshing = false
+                    }
+                }
+            } else {
+                binding.swipeRefreshWeb.isRefreshing = false
+            }
+        }
+    }
+
+    // --- Window Insets (Android 15 Edge-to-Edge Safe) ---
 
     private fun setupWindowInsets() {
-        val baseBarLeft = binding.bottomBar.paddingLeft
-        val baseBarTop = binding.bottomBar.paddingTop
-        val baseBarRight = binding.bottomBar.paddingRight
-        val baseBarBottom = binding.bottomBar.paddingBottom
+        val baseBarLeft = binding.safariBottomBarContainer.paddingLeft
+        val baseBarTop = binding.safariBottomBarContainer.paddingTop
+        val baseBarRight = binding.safariBottomBarContainer.paddingRight
+        val baseBarBottom = binding.safariBottomBarContainer.paddingBottom
 
         val baseOverlayLeft = binding.omniboxOverlay.paddingLeft
         val baseOverlayTop = binding.omniboxOverlay.paddingTop
@@ -219,11 +300,10 @@ class MainActivity : AppCompatActivity() {
             val ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
             val bottomInset = maxOf(sys.bottom, ime.bottom)
 
-            // Pad top & sides of main browser column so status bar / notch never overlaps web pages
             binding.browserRoot.setPadding(sys.left, sys.top, sys.right, 0)
 
-            // Extend bottom bar background cleanly behind gesture pill / nav bar while keeping controls clear
-            binding.bottomBar.setPadding(
+            // Extend frosted Safari bottom bar seamlessly behind gesture nav bar like real iPhone Safari
+            binding.safariBottomBarContainer.setPadding(
                 baseBarLeft,
                 baseBarTop,
                 baseBarRight,
@@ -249,21 +329,27 @@ class MainActivity : AppCompatActivity() {
         ViewCompat.requestApplyInsets(binding.rootContainer)
     }
 
+    // --- Safari Start Page (Favorites with Real Site Icons + Privacy Report) ---
+
     private fun setupSpeedDial() {
         speedDialAdapter = SpeedDialAdapter(
+            faviconManager = app.faviconManager,
+            scope = lifecycleScope,
             onOpen = { item -> loadUrlInActiveTab(item.url) },
             onAdd = { showAddSpeedDialDialog() },
             onDelete = { item ->
-                AlertDialog.Builder(this)
-                    .setTitle("Hapus ${item.title}?")
-                    .setPositiveButton("Hapus") { _, _ ->
+                SphairaDialog.showConfirm(
+                    context = this,
+                    title = getString(R.string.delete_shortcut_title, item.title),
+                    positiveLabel = getString(R.string.delete),
+                    destructive = true,
+                    onConfirm = {
                         lifecycleScope.launch {
                             app.repository.deleteSpeedDial(item.id)
                             loadSpeedDials()
                         }
-                    }
-                    .setNegativeButton("Batal", null)
-                    .show()
+                    },
+                )
             },
         )
         binding.rvSpeedDial.layoutManager = GridLayoutManager(this, 4)
@@ -271,8 +357,16 @@ class MainActivity : AppCompatActivity() {
         loadSpeedDials()
         refreshHomeStats()
 
-        binding.btnHomeSearch.setOnClickListener { openOmniboxOverlay() }
-        binding.btnIncognitoSearch.setOnClickListener { openOmniboxOverlay() }
+        IosMotion.attachPressScale(binding.homeStatusPill, 0.97f)
+        binding.homeStatusPill.setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+        IosMotion.attachPressScale(binding.btnCloseAllPrivateHome, 0.95f)
+        binding.btnCloseAllPrivateHome.setOnClickListener {
+            val next = tabManager.closeAllTabs(incognito = true)
+            renderActiveTab(next)
+            updatePrivacyAndLockState()
+        }
     }
 
     private fun loadSpeedDials() {
@@ -282,39 +376,41 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshHomeStats() {
-        val total = app.prefs.totalBlockedCount
-        binding.tvHomeStats.text = "$total diblokir"
+        binding.tvHomeStatsCount.text = NumberFormat.getIntegerInstance().format(app.prefs.totalBlockedCount)
+        binding.tvHomeStats.text = when (app.prefs.networkMode) {
+            NetworkMode.DOH -> getString(R.string.safari_privacy_doh_sub)
+            NetworkMode.PROXY_HTTP, NetworkMode.PROXY_SOCKS5 -> getString(R.string.safari_privacy_proxy_sub)
+            NetworkMode.DIRECT -> getString(R.string.safari_privacy_sub)
+        }
     }
 
     private fun showAddSpeedDialDialog() {
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 8)
-        }
-        val etTitle = EditText(this).apply { hint = "Judul" }
-        val etUrl = EditText(this).apply { hint = "https://..." }
-        box.addView(etTitle)
-        box.addView(etUrl)
-
-        AlertDialog.Builder(this)
-            .setTitle("Tambah Pintasan")
-            .setView(box)
-            .setPositiveButton("Simpan") { _, _ ->
-                val title = etTitle.text?.toString()?.trim().orEmpty()
-                val rawUrl = etUrl.text?.toString()?.trim().orEmpty()
+        SphairaDialog.showInputs(
+            context = this,
+            title = getString(R.string.add_shortcut_title),
+            fields = listOf(
+                SphairaDialog.InputField(hint = getString(R.string.shortcut_title_hint)),
+                SphairaDialog.InputField(
+                    hint = getString(R.string.shortcut_url_hint),
+                    inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI,
+                ),
+            ),
+            positiveLabel = getString(R.string.save),
+            onSubmit = { values ->
+                val title = values.getOrNull(0)?.trim().orEmpty()
+                val rawUrl = values.getOrNull(1)?.trim().orEmpty()
                 if (title.isNotBlank() && rawUrl.isNotBlank()) {
                     val normalized = UrlUtils.resolveOmniboxInput(rawUrl, app.prefs.searchEngine, preferHttps = true)
-                    val palette = listOf("#047857", "#2563EB", "#6D28D9", "#B45309", "#0F766E", "#BE123C")
-                    val color = palette[(title.hashCode() and 0x7fffffff) % palette.size]
                     lifecycleScope.launch {
-                        app.repository.addSpeedDial(title, normalized, color)
+                        app.repository.addSpeedDial(title, normalized, "#0A84FF")
                         loadSpeedDials()
                     }
                 }
-            }
-            .setNegativeButton("Batal", null)
-            .show()
+            },
+        )
     }
+
+    // --- Safari Address Focus Overlay ---
 
     private fun setupOmniboxOverlay() {
         suggestionAdapter = SuggestionAdapter { url ->
@@ -324,6 +420,29 @@ class MainActivity : AppCompatActivity() {
         binding.rvSuggestions.layoutManager = LinearLayoutManager(this)
         binding.rvSuggestions.adapter = suggestionAdapter
 
+        binding.btnOmniboxCopy.setOnClickListener {
+            val url = tabManager.activeTab?.url.orEmpty()
+            copyTextToClipboard(url)
+            closeOmniboxOverlay()
+        }
+        binding.btnOmniboxShare.setOnClickListener {
+            val tab = tabManager.activeTab ?: return@setOnClickListener
+            closeOmniboxOverlay()
+            shareCurrentPage(tab)
+        }
+        binding.btnOmniboxEdit.setOnClickListener {
+            val url = tabManager.activeTab?.url.orEmpty()
+            binding.etOmniboxInput.setText(url)
+            binding.etOmniboxInput.setSelection(url.length)
+            binding.etOmniboxInput.requestFocus()
+        }
+
+        binding.chipEngineDdg.setOnClickListener { searchWithQuickEngine("https://duckduckgo.com/?q=%s") }
+        binding.chipEngineBrave.setOnClickListener { searchWithQuickEngine("https://search.brave.com/search?q=%s") }
+        binding.chipEngineGithub.setOnClickListener { searchWithQuickEngine("https://github.com/search?q=%s") }
+        binding.chipEngineYoutube.setOnClickListener { searchWithQuickEngine("https://m.youtube.com/results?search_query=%s") }
+
+        binding.btnOmniboxCancel.setOnClickListener { closeOmniboxOverlay() }
         binding.btnOmniboxClear.setOnClickListener {
             if (binding.etOmniboxInput.text.isNullOrEmpty()) {
                 closeOmniboxOverlay()
@@ -358,10 +477,40 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun searchWithQuickEngine(template: String) {
+        val raw = binding.etOmniboxInput.text?.toString()?.trim().orEmpty()
+        val url = if (raw.isBlank()) {
+            template.substringBefore("?").substringBefore("search")
+        } else {
+            val encoded = URLEncoder.encode(raw, "UTF-8")
+            template.replace("%s", encoded)
+        }
+        closeOmniboxOverlay()
+        loadUrlInActiveTab(url)
+    }
+
     private fun openOmniboxOverlay() {
         val active = tabManager.activeTab
-        val prefill = if (active != null && !active.isHome) active.url else ""
-        binding.omniboxOverlay.visibility = View.VISIBLE
+        val hasPage = active != null && !active.isHome && active.url.startsWith("http")
+        if (hasPage) {
+            binding.omniboxCurrentPageCard.visibility = View.VISIBLE
+            binding.tvOmniboxCurrentTitle.text = active!!.title.ifBlank { UrlUtils.displayHost(active.url) }
+            binding.tvOmniboxCurrentUrl.text = active.url
+        } else {
+            binding.omniboxCurrentPageCard.visibility = View.GONE
+        }
+
+        val activeEng = app.prefs.searchEngine
+        styleEngineChip(binding.chipEngineDdg, activeEng == SearchEngine.DUCKDUCKGO)
+        styleEngineChip(binding.chipEngineBrave, activeEng == SearchEngine.BRAVE)
+        styleEngineChip(binding.chipEngineGithub, false)
+        styleEngineChip(binding.chipEngineYoutube, false)
+
+        val prefill = if (hasPage) active!!.url else ""
+        IosMotion.showSmoothOverlay(binding.omniboxOverlay, slideY = 24f, duration = 210L)
+        binding.etOmniboxInput.hint = getString(
+            if (active?.isIncognito == true) R.string.incognito_search_hint else R.string.search_hint
+        )
         binding.etOmniboxInput.setText(prefill)
         binding.etOmniboxInput.requestFocus()
         binding.etOmniboxInput.selectAll()
@@ -370,10 +519,20 @@ class MainActivity : AppCompatActivity() {
         queryLocalSuggestions(prefill)
     }
 
+    private fun styleEngineChip(chip: TextView, active: Boolean) {
+        if (active) {
+            chip.setBackgroundResource(R.drawable.bg_btn_inverted)
+            chip.setTextColor(ContextCompat.getColor(this, R.color.sph_accent_on_solid))
+        } else {
+            chip.setBackgroundResource(R.drawable.bg_btn_outline)
+            chip.setTextColor(ContextCompat.getColor(this, R.color.sph_text_primary))
+        }
+    }
+
     private fun closeOmniboxOverlay() {
-        binding.omniboxOverlay.visibility = View.GONE
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
         imm?.hideSoftInputFromWindow(binding.etOmniboxInput.windowToken, 0)
+        IosMotion.hideSmoothOverlay(binding.omniboxOverlay, slideY = 20f, duration = 160L)
     }
 
     private fun queryLocalSuggestions(query: String) {
@@ -388,13 +547,51 @@ class MainActivity : AppCompatActivity() {
                 .filter { h -> bookmarks.none { it.url == h.url } }
                 .take(8)
                 .map { SuggestionRow(it.title, it.url, isBookmark = false) }
-            suggestionAdapter.submit(bookmarks + history)
+            val combined = bookmarks + history
+            binding.tvOmniboxSuggestionsLabel.visibility = if (combined.isEmpty()) View.GONE else View.VISIBLE
+            suggestionAdapter.submit(combined)
         }
     }
 
-    private fun setupBottomBar() {
-        binding.omniboxPill.setOnClickListener { openOmniboxOverlay() }
+    // --- Authentic iPhone Safari Bottom Bar + Gestures + Smooth Auto-Collapse ---
 
+    @SuppressLint("ClickableViewAccessibility")
+    private fun setupLiquidGlassBar() {
+        val gestureDetector = GestureDetector(
+            this,
+            object : GestureDetector.SimpleOnGestureListener() {
+                override fun onFling(
+                    e1: MotionEvent?,
+                    e2: MotionEvent,
+                    velocityX: Float,
+                    velocityY: Float,
+                ): Boolean {
+                    if (e1 == null) return false
+                    val dx = e2.x - e1.x
+                    val dy = e2.y - e1.y
+                    // Iconic iPhone Safari Swipe-UP on Address Bar -> Full-Screen Tab Overview
+                    if (abs(dy) > abs(dx) && dy < -52 && velocityY < -180) {
+                        openTabSwitcher()
+                        return true
+                    }
+                    // Iconic iPhone Safari Swipe Left/Right on Address Bar -> Adjacent Tab
+                    if (abs(dx) > abs(dy) && abs(dx) > 64 && abs(velocityX) > 200) {
+                        switchAdjacentTab(if (dx < 0) 1 else -1)
+                        return true
+                    }
+                    return false
+                }
+            },
+        )
+
+        binding.omniboxPill.setOnTouchListener { _, event ->
+            gestureDetector.onTouchEvent(event)
+            false
+        }
+        binding.omniboxPill.setOnClickListener { openOmniboxOverlay() }
+        binding.compactCapsule.setOnClickListener { setCapsuleCollapsed(false) }
+
+        // Left inside address bar: Shields / Site Privacy Settings
         binding.btnShield.setOnClickListener {
             val tab = tabManager.activeTab ?: return@setOnClickListener
             ShieldsBottomSheet(
@@ -411,36 +608,32 @@ class MainActivity : AppCompatActivity() {
             ).show()
         }
 
-        binding.btnFilger.setOnClickListener {
+        // Right inside address bar: Reload / Stop
+        binding.btnPillReload.setOnClickListener {
             val tab = tabManager.activeTab ?: return@setOnClickListener
-            FilgerGrabberBottomSheet(
-                context = this,
-                app = app,
-                scope = lifecycleScope,
-                tab = tab,
-                onRescanDom = {
-                    tab.webView?.evaluateJavascript("window.__sphairaScanDomMedia && window.__sphairaScanDomMedia();", null)
-                },
-                onOpenUrlInNewTab = { url ->
-                    val newTab = tabManager.createTab(incognito = false, select = true)
-                    renderActiveTab(newTab)
-                    loadUrlInActiveTab(url)
-                },
-            ).show()
+            if (!tab.isHome) {
+                val wv = tab.webView ?: return@setOnClickListener
+                if (tab.isLoading) wv.stopLoading() else wv.reload()
+            }
         }
 
-        binding.btnTabs.setOnClickListener { openTabSwitcher() }
-        binding.btnMenu.setOnClickListener { openMainMenu() }
-
+        // Iconic 5-Icon iPhone Safari Bottom Toolbar: ‹  ›  ↑  📖  ⧉
         binding.btnNavBack.setOnClickListener {
             val tab = tabManager.activeTab ?: return@setOnClickListener
-            val wv = tab.webView
-            if (!tab.isHome && wv != null && wv.canGoBack()) {
-                wv.goBack()
-            } else if (!tab.isHome) {
-                tab.isHome = true
-                renderActiveTab(tab)
+            if (!tab.isHome) {
+                val wv = tab.webView
+                if (wv != null && wv.canGoBack()) {
+                    wv.goBack()
+                } else {
+                    captureActiveTabThumbnail()
+                    tab.isHome = true
+                    renderActiveTab(tab)
+                }
             }
+        }
+        binding.btnNavBack.setOnLongClickListener {
+            openUrlLauncher.launch(Intent(this, HistoryActivity::class.java))
+            true
         }
 
         binding.btnNavForward.setOnClickListener {
@@ -454,29 +647,293 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        binding.btnNavHome.setOnClickListener {
-            val tab = tabManager.activeTab ?: return@setOnClickListener
-            stopElementPicker()
-            closeFindBar()
-            tab.isHome = true
-            renderActiveTab(tab)
+        binding.btnNavShare.setOnClickListener { openMainMenu() }
+
+        binding.btnNavBookmarks.setOnClickListener {
+            openUrlLauncher.launch(Intent(this, BookmarksActivity::class.java))
+        }
+        binding.btnNavBookmarks.setOnLongClickListener {
+            openUrlLauncher.launch(Intent(this, HistoryActivity::class.java))
+            true
         }
 
-        binding.btnNavReload.setOnClickListener {
-            val tab = tabManager.activeTab ?: return@setOnClickListener
-            val wv = tab.webView ?: return@setOnClickListener
-            if (tab.isLoading) wv.stopLoading() else wv.reload()
+        binding.btnNavTabs.setOnClickListener { openTabSwitcher() }
+        binding.btnNavTabs.setOnLongClickListener {
+            captureActiveTabThumbnail()
+            val cur = tabManager.activeTab
+            val newTab = tabManager.createTab(
+                incognito = cur?.isIncognito == true,
+                select = true,
+                groupId = cur?.groupId,
+            )
+            renderActiveTab(newTab)
+            true
         }
 
-        binding.btnNavSettings.setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
+        // Circular Favicon Tab Group Strip Controls (^ Expand Popup · + Add Tab)
+        binding.btnGroupExpand.setOnClickListener { openActiveTabGroupModal() }
+        binding.btnGroupAddTab.setOnClickListener {
+            val active = tabManager.activeTab ?: return@setOnClickListener
+            captureActiveTabThumbnail()
+            val newGrouped = tabManager.createTabInGroup(active, select = true)
+            renderActiveTab(newGrouped)
+        }
+
+        IosMotion.attachPressScale(binding.btnFilgerChip, 0.94f)
+        binding.btnFilgerChip.setOnClickListener { openFilgerSheet() }
+    }
+
+    private fun switchAdjacentTab(direction: Int) {
+        val active = tabManager.activeTab ?: return
+        val spaceTabs = when {
+            active.isIncognito -> tabManager.getTabs(incognito = true)
+            active.groupId != null -> tabManager.getTabsInGroup(active.groupId!!)
+            else -> tabManager.getUngroupedRegularTabs()
+        }
+        if (spaceTabs.size <= 1) return
+        val idx = spaceTabs.indexOfFirst { it.id == active.id }
+        if (idx < 0) return
+        captureActiveTabThumbnail()
+        val target = spaceTabs[(idx + direction + spaceTabs.size) % spaceTabs.size]
+        tabManager.selectTab(target.id)
+        renderActiveTab(target)
+        // Subtle Safari horizontal address pill slide cue
+        val startOffset = if (direction > 0) 32f else -32f
+        binding.floatingCapsule.translationX = startOffset
+        binding.floatingCapsule.animate()
+            .translationX(0f)
+            .setDuration(200)
+            .setInterpolator(IosMotion.EASE_OUT)
+            .start()
+    }
+
+    private fun setCapsuleCollapsed(collapsed: Boolean) {
+        val active = tabManager.activeTab
+        val allowCollapse = collapsed && app.prefs.autoHideCapsule && active != null && !active.isHome &&
+            binding.pickerBar.visibility != View.VISIBLE
+        if (isCapsuleCollapsed == allowCollapse) return
+        isCapsuleCollapsed = allowCollapse
+        lastCollapseChangeMs = System.currentTimeMillis()
+
+        if (allowCollapse) {
+            binding.safariExpandedChrome.animate().cancel()
+            binding.safariExpandedChrome.animate()
+                .alpha(0f)
+                .translationY(28f)
+                .setDuration(170)
+                .setInterpolator(IosMotion.EASE_IN_OUT)
+                .withEndAction {
+                    if (isCapsuleCollapsed) {
+                        binding.safariExpandedChrome.visibility = View.GONE
+                        binding.compactCapsule.alpha = 0f
+                        binding.compactCapsule.translationY = 10f
+                        binding.compactCapsule.visibility = View.VISIBLE
+                        binding.compactCapsule.animate()
+                            .alpha(1f)
+                            .translationY(0f)
+                            .setDuration(180)
+                            .setInterpolator(IosMotion.EASE_OUT)
+                            .start()
+                    }
+                }
+                .start()
+            if (binding.btnFilgerChip.visibility == View.VISIBLE) {
+                binding.btnFilgerChip.animate().alpha(0f).setDuration(130).withEndAction {
+                    if (isCapsuleCollapsed) binding.btnFilgerChip.visibility = View.GONE
+                }.start()
+            }
+        } else {
+            binding.compactCapsule.animate().cancel()
+            binding.compactCapsule.visibility = View.GONE
+            binding.safariExpandedChrome.animate().cancel()
+            binding.safariExpandedChrome.visibility = View.VISIBLE
+            binding.safariExpandedChrome.alpha = 0f
+            binding.safariExpandedChrome.translationY = 22f
+            binding.safariExpandedChrome.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(220)
+                .setInterpolator(IosMotion.EASE_OUT)
+                .start()
+            if (active != null) {
+                renderTabGroupStrip(active)
+                if (app.tabMediaStore.getCount(active.id) > 0 && !active.isHome) {
+                    binding.btnFilgerChip.visibility = View.VISIBLE
+                    binding.btnFilgerChip.alpha = 1f
+                }
+            }
         }
     }
 
+    private fun renderTabGroupStrip(activeTab: BrowserTab) {
+        val gid = activeTab.groupId
+        val groupInfo = if (gid != null) tabManager.getGroup(gid) else null
+        val groupTabs = if (gid != null) tabManager.getTabsInGroup(gid) else emptyList()
+        val shouldShow = gid != null && (groupTabs.size >= 2 || groupInfo?.isExplicit == true)
+        if (!shouldShow || isCapsuleCollapsed) {
+            binding.tabGroupStrip.visibility = View.GONE
+            return
+        }
+
+        val density = resources.displayMetrics.density
+        val dp = { v: Int -> (v * density).toInt() }
+        val primaryTint = ContextCompat.getColor(
+            this,
+            if (activeTab.isIncognito) R.color.sph_incognito_text else R.color.sph_text_primary,
+        )
+        binding.btnGroupExpand.imageTintList = ColorStateList.valueOf(primaryTint)
+        binding.btnGroupAddTab.imageTintList = ColorStateList.valueOf(primaryTint)
+
+        binding.tabGroupChipsRow.removeAllViews()
+        for (t in groupTabs) {
+            val isCurrent = t.id == activeTab.id
+
+            // Exact Screenshot 2 Circular Favicon Slot:
+            // Active = crisp iOS Blue circular ring + small corner × badge; Inactive = clean circular favicon bubble
+            val slot = FrameLayout(this).apply {
+                clipChildren = false
+                clipToPadding = false
+                layoutParams = LinearLayout.LayoutParams(dp(38), dp(38)).apply {
+                    marginEnd = dp(8)
+                }
+            }
+
+            val circleSize = if (isCurrent) dp(34) else dp(30)
+            val circle = FrameLayout(this).apply {
+                setBackgroundResource(if (isCurrent) R.drawable.bg_group_circle_active else R.drawable.bg_group_circle_idle)
+                clipToOutline = true
+                layoutParams = FrameLayout.LayoutParams(circleSize, circleSize, Gravity.CENTER)
+                setOnClickListener {
+                    if (isCurrent) {
+                        openActiveTabGroupModal()
+                    } else {
+                        captureActiveTabThumbnail()
+                        tabManager.selectTab(t.id)
+                        renderActiveTab(t)
+                    }
+                }
+            }
+
+            val iconIv = ImageView(this).apply {
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                layoutParams = FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER)
+            }
+            bindTabStripFavicon(iconIv, t)
+            circle.addView(iconIv)
+            slot.addView(circle)
+
+            if (isCurrent) {
+                val closeHitBox = FrameLayout(this).apply {
+                    layoutParams = FrameLayout.LayoutParams(dp(20), dp(20), Gravity.TOP or Gravity.END)
+                    setOnClickListener {
+                        val next = tabManager.closeTab(t.id)
+                        renderActiveTab(next)
+                        updatePrivacyAndLockState()
+                    }
+                }
+                val closeBadge = ImageView(this).apply {
+                    setImageResource(R.drawable.ic_close)
+                    imageTintList = ColorStateList.valueOf(android.graphics.Color.WHITE)
+                    setBackgroundResource(R.drawable.bg_group_circle_close)
+                    scaleType = ImageView.ScaleType.CENTER_INSIDE
+                    setPadding(dp(3), dp(3), dp(3), dp(3))
+                    layoutParams = FrameLayout.LayoutParams(dp(15), dp(15), Gravity.TOP or Gravity.END)
+                }
+                closeHitBox.addView(closeBadge)
+                slot.addView(closeHitBox)
+            }
+
+            IosMotion.attachPressScale(circle, 0.90f)
+            binding.tabGroupChipsRow.addView(slot)
+        }
+
+        binding.tabGroupStrip.visibility = View.VISIBLE
+    }
+
+    private fun bindTabStripFavicon(iv: ImageView, tab: BrowserTab) {
+        val builtIn = if (!tab.isHome) app.faviconManager.builtInDrawableForUrl(tab.url) else null
+        val bmp = tab.favicon?.takeIf { !it.isRecycled }
+            ?: if (!tab.isHome) app.faviconManager.getMemoryCached(tab.url) else null
+        when {
+            tab.isIncognito && tab.isHome -> {
+                iv.setImageResource(R.drawable.ic_incognito)
+                iv.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.sph_incognito_muted))
+            }
+            tab.isHome -> {
+                iv.setImageResource(R.drawable.ic_sphaira_brand)
+                iv.imageTintList = null
+            }
+            builtIn != null -> {
+                iv.setImageResource(builtIn)
+                iv.imageTintList = null
+            }
+            bmp != null -> {
+                iv.setImageBitmap(bmp)
+                iv.imageTintList = null
+            }
+            else -> {
+                iv.setImageResource(R.drawable.ic_site_globe)
+                iv.imageTintList = null
+            }
+        }
+    }
+
+    private fun openActiveTabGroupModal() {
+        val gid = tabManager.activeTab?.groupId ?: return
+        captureActiveTabThumbnail()
+        TabGroupDialog.show(
+            context = this,
+            tabManager = tabManager,
+            faviconManager = app.faviconManager,
+            groupId = gid,
+            onSelectTab = { tabId ->
+                val target = tabManager.selectTab(tabId) ?: return@show
+                renderActiveTab(target)
+                updatePrivacyAndLockState()
+            },
+            onCloseTab = { tabId ->
+                val next = tabManager.closeTab(tabId)
+                renderActiveTab(next)
+                updatePrivacyAndLockState()
+            },
+            onAddTabToGroup = { targetGid ->
+                captureActiveTabThumbnail()
+                val t = tabManager.createTab(incognito = false, select = true, groupId = targetGid)
+                renderActiveTab(t)
+                updatePrivacyAndLockState()
+            },
+            onMutated = {
+                tabManager.activeTab?.let { renderActiveTab(it) }
+                updatePrivacyAndLockState()
+            },
+        )
+    }
+
+    private fun openFilgerSheet() {
+        val tab = tabManager.activeTab ?: return
+        FilgerGrabberBottomSheet(
+            context = this,
+            app = app,
+            scope = lifecycleScope,
+            tab = tab,
+            onRescanDom = {
+                tab.webView?.evaluateJavascript("window.__sphairaScanDomMedia && window.__sphairaScanDomMedia();", null)
+            },
+            onOpenUrlInNewTab = { url ->
+                captureActiveTabThumbnail()
+                val newTab = tabManager.createTab(incognito = false, select = true, parentTabId = tab.id)
+                renderActiveTab(newTab)
+                loadUrlInActiveTab(url)
+            },
+        ).show()
+    }
+
     private fun openTabSwitcher() {
+        captureActiveTabThumbnail()
         TabSwitcherBottomSheet(
             context = this,
             tabManager = tabManager,
+            faviconManager = app.faviconManager,
             isIncognitoLocked = app.incognitoLockManager.policy.isLocked,
             onSelectTab = { tabId ->
                 val target = tabManager.selectTab(tabId) ?: return@TabSwitcherBottomSheet
@@ -488,7 +945,7 @@ class MainActivity : AppCompatActivity() {
                 renderActiveTab(next)
                 updatePrivacyAndLockState()
             },
-            onNewTab = { incognito ->
+            onNewTab = { incognito, groupId ->
                 if (incognito && app.incognitoLockManager.policy.isLocked && tabManager.hasIncognitoTabs()) {
                     requestUnlockForIncognito {
                         val t = tabManager.createTab(incognito = true, select = true)
@@ -496,15 +953,24 @@ class MainActivity : AppCompatActivity() {
                         updatePrivacyAndLockState()
                     }
                 } else {
-                    val t = tabManager.createTab(incognito = incognito, select = true)
+                    val t = tabManager.createTab(incognito = incognito, select = true, groupId = groupId)
                     renderActiveTab(t)
                     updatePrivacyAndLockState()
                 }
             },
-            onCloseAll = { incognito ->
-                val next = tabManager.closeAllTabs(incognito)
+            onCloseAll = { space ->
+                val next = when (space) {
+                    is TabSpace.Private -> tabManager.closeAllTabs(incognito = true)
+                    is TabSpace.Regular -> tabManager.closeAllTabs(incognito = false)
+                    is TabSpace.Group -> tabManager.closeTabGroup(space.groupId)
+                }
                 renderActiveTab(next)
                 updatePrivacyAndLockState()
+            },
+            onGroupsMutated = {
+                tabManager.activeTab?.let {
+                    renderActiveTab(it)
+                }
             },
             onRequestIncognitoUnlock = {
                 requestUnlockForIncognito {
@@ -522,6 +988,7 @@ class MainActivity : AppCompatActivity() {
     private fun openMainMenu() {
         val tab = tabManager.activeTab ?: return
         val canInteract = !tab.isHome && tab.url.startsWith("http")
+
         lifecycleScope.launch {
             val bookmarked = canInteract && app.repository.isBookmarked(tab.url)
             val host = UrlUtils.extractHost(tab.url)
@@ -530,14 +997,30 @@ class MainActivity : AppCompatActivity() {
 
             MenuBottomSheet(
                 context = this@MainActivity,
+                pageTitle = if (canInteract) tab.title.ifBlank { UrlUtils.displayHost(tab.url) } else getString(R.string.brand_wordmark),
+                pageUrl = if (canInteract) tab.url else "",
+                pageFavicon = if (canInteract) tab.favicon else null,
+                faviconManager = app.faviconManager,
                 isBookmarked = bookmarked,
                 isDesktopMode = tab.desktopMode,
                 isForceDark = forceDarkActive,
                 canInteractWithPage = canInteract,
-                onCopyUrl = { copyTextToClipboard(tab.url) },
+                onCopyLink = { copyTextToClipboard(tab.url) },
+                onShare = { shareCurrentPage(tab) },
+                onOpenFilger = { openFilgerSheet() },
                 onAction = { action -> handleMenuAction(action, tab) },
             ).show()
         }
+    }
+
+    private fun shareCurrentPage(tab: BrowserTab) {
+        if (tab.isHome || !tab.url.startsWith("http")) return
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, tab.title)
+            putExtra(Intent.EXTRA_TEXT, tab.url)
+        }
+        startActivity(Intent.createChooser(shareIntent, getString(R.string.share)))
     }
 
     private fun handleMenuAction(action: MenuBottomSheet.MenuAction, tab: BrowserTab) {
@@ -545,7 +1028,7 @@ class MainActivity : AppCompatActivity() {
             MenuBottomSheet.MenuAction.TOGGLE_BOOKMARK -> {
                 lifecycleScope.launch {
                     val saved = app.repository.toggleBookmark(tab.title, tab.url)
-                    toast(if (saved) "Disimpan ke Bookmarks" else "Dihapus dari Bookmarks")
+                    toast(getString(if (saved) R.string.bookmark_added else R.string.bookmark_removed))
                 }
             }
             MenuBottomSheet.MenuAction.BOOKMARKS -> {
@@ -562,9 +1045,24 @@ class MainActivity : AppCompatActivity() {
                 tab.desktopMode = !tab.desktopMode
                 tab.webView?.let { wv ->
                     SphairaWebViewFactory.applySettings(wv, tab, app.prefs)
-                    wv.reload()
+                    val targetUrl = if (tab.desktopMode) {
+                        UrlUtils.toDesktopUrl(tab.url)
+                    } else {
+                        UrlUtils.toMobileUrl(tab.url)
+                    }
+                    val headers = mutableMapOf("Cache-Control" to "no-cache")
+                    if (app.prefs.sendGpcHeader) {
+                        headers["Sec-GPC"] = "1"
+                        headers["DNT"] = "1"
+                    }
+                    if (targetUrl.startsWith("http")) {
+                        tab.url = targetUrl
+                        wv.loadUrl(targetUrl, headers)
+                    } else {
+                        wv.reload()
+                    }
                 }
-                toast(if (tab.desktopMode) "Mode Desktop aktif" else "Mode Mobile aktif")
+                toast(getString(if (tab.desktopMode) R.string.desktop_mode_on else R.string.mobile_mode_on))
             }
             MenuBottomSheet.MenuAction.TOGGLE_FORCE_DARK -> {
                 app.prefs.forceDarkWeb = !app.prefs.forceDarkWeb
@@ -572,7 +1070,7 @@ class MainActivity : AppCompatActivity() {
                     SphairaWebViewFactory.applySettings(wv, tab, app.prefs)
                     wv.reload()
                 }
-                toast(if (app.prefs.forceDarkWeb) "Force Dark aktif" else "Force Dark nonaktif")
+                toast(getString(if (app.prefs.forceDarkWeb) R.string.force_dark_on else R.string.force_dark_off))
             }
             MenuBottomSheet.MenuAction.READER_MODE -> toggleReaderMode(tab)
             MenuBottomSheet.MenuAction.USERSCRIPTS -> {
@@ -597,10 +1095,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showClearDataDialog() {
-        AlertDialog.Builder(this)
-            .setTitle("Hapus data penjelajahan?")
-            .setMessage("Riwayat, cookie, dan cache akan dihapus permanen.")
-            .setPositiveButton("Hapus") { _, _ ->
+        SphairaDialog.showConfirm(
+            context = this,
+            title = getString(R.string.clear_data_title),
+            message = getString(R.string.clear_data_msg),
+            positiveLabel = getString(R.string.delete),
+            destructive = true,
+            onConfirm = {
                 lifecycleScope.launch {
                     val webViews = tabManager.getAllTabs().mapNotNull { it.webView }
                     PrivacyCleaner.clearAllBrowsingData(
@@ -608,11 +1109,10 @@ class MainActivity : AppCompatActivity() {
                         repository = app.repository,
                         activeWebViews = webViews,
                     )
-                    toast("Data penjelajahan dihapus")
+                    toast(getString(R.string.clear_data_done))
                 }
-            }
-            .setNegativeButton("Batal", null)
-            .show()
+            },
+        )
     }
 
     // --- Find in Page ---
@@ -639,7 +1139,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun openFindBar() {
         val wv = tabManager.activeTab?.webView ?: return
-        binding.findBar.visibility = View.VISIBLE
+        IosMotion.showSmoothOverlay(binding.findBar, slideY = -18f, duration = 180L)
         wv.setFindListener { activeOrdinal, count, _ ->
             binding.tvFindMatches.text = if (count > 0) "${activeOrdinal + 1}/$count" else "0/0"
         }
@@ -650,7 +1150,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun closeFindBar() {
         if (binding.findBar.visibility != View.VISIBLE) return
-        binding.findBar.visibility = View.GONE
+        IosMotion.hideSmoothOverlay(binding.findBar, slideY = -16f, duration = 150L)
         binding.etFindQuery.setText("")
         binding.tvFindMatches.text = ""
         tabManager.activeTab?.webView?.clearMatches()
@@ -658,7 +1158,7 @@ class MainActivity : AppCompatActivity() {
         imm?.hideSoftInputFromWindow(binding.etFindQuery.windowToken, 0)
     }
 
-    // --- Interactive Element Picker (Via-style) ---
+    // --- Interactive Element Picker ---
 
     private fun setupPickerBar() {
         binding.btnPickerParent.setOnClickListener {
@@ -675,10 +1175,11 @@ class MainActivity : AppCompatActivity() {
                 if (host.isNotBlank() && sel.isNotBlank()) {
                     lifecycleScope.launch {
                         app.repository.addCustomCosmeticRule(host, sel)
-                        toast("Elemen disembunyikan permanen")
+                        toast(getString(R.string.element_hidden_permanently))
                     }
                 }
                 binding.pickerBar.visibility = View.GONE
+                binding.pickerRuleCard.visibility = View.GONE
                 pickerSelector = ""
             }
         }
@@ -689,10 +1190,11 @@ class MainActivity : AppCompatActivity() {
         val tab = tabManager.activeTab ?: return
         val wv = tab.webView ?: return
         if (tab.isHome || !tab.url.startsWith("http")) return
+        setCapsuleCollapsed(false)
         pickerHost = UrlUtils.extractHost(tab.url)
         pickerSelector = ""
-        binding.tvPickerSelector.visibility = View.GONE
-        binding.pickerBar.visibility = View.VISIBLE
+        binding.pickerRuleCard.visibility = View.GONE
+        IosMotion.showSmoothOverlay(binding.pickerBar, slideY = -18f, duration = 180L)
         val js = runCatching {
             assets.open("js/element_picker.js").bufferedReader().use { it.readText() }
         }.getOrDefault("")
@@ -703,7 +1205,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun stopElementPicker() {
         if (binding.pickerBar.visibility != View.VISIBLE) return
-        binding.pickerBar.visibility = View.GONE
+        IosMotion.hideSmoothOverlay(binding.pickerBar, slideY = -16f, duration = 150L)
+        binding.pickerRuleCard.visibility = View.GONE
         pickerSelector = ""
         tabManager.activeTab?.webView?.evaluateJavascript(
             "window.__sphairaPickerStop && window.__sphairaPickerStop();",
@@ -711,7 +1214,7 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    // --- Incognito Lock & Recent Apps Blur/Masking ---
+    // --- Solid Opaque Private Lock Screen (Zero Content Bleed) ---
 
     private fun setupIncognitoLockOverlay() {
         binding.btnUnlockIncognito.setOnClickListener {
@@ -744,17 +1247,13 @@ class MainActivity : AppCompatActivity() {
         app.incognitoLockManager.applyWindowPrivacy(this, viewingIncognito || showLock)
 
         if (showLock) {
-            binding.tvLockedTabCount.text = "${tabManager.incognitoCount()} tab privat"
+            binding.tvLockedTabCount.text = getString(R.string.locked_tab_count)
             binding.incognitoLockOverlay.visibility = View.VISIBLE
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                binding.browserRoot.setRenderEffect(
-                    RenderEffect.createBlurEffect(28f, 28f, Shader.TileMode.CLAMP)
-                )
-            }
+            binding.browserRoot.visibility = View.INVISIBLE
         } else {
             binding.incognitoLockOverlay.visibility = View.GONE
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                binding.browserRoot.setRenderEffect(null)
+            if (customView == null) {
+                binding.browserRoot.visibility = View.VISIBLE
             }
         }
     }
@@ -769,22 +1268,52 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showPinUnlockDialog(onUnlocked: () -> Unit) {
-        val input = EditText(this).apply {
-            hint = "Masukkan PIN Incognito"
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
-        }
-        AlertDialog.Builder(this)
-            .setTitle("Buka Incognito")
-            .setView(input)
-            .setPositiveButton("Buka") { _, _ ->
-                if (app.incognitoLockManager.verifyCustomPin(input.text?.toString().orEmpty())) {
+        SphairaDialog.showInputs(
+            context = this,
+            title = getString(R.string.biometric_prompt_title),
+            fields = listOf(
+                SphairaDialog.InputField(
+                    hint = getString(R.string.pin_unlock_hint),
+                    inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD,
+                )
+            ),
+            positiveLabel = getString(R.string.open),
+            onSubmit = { values ->
+                val pin = values.firstOrNull().orEmpty()
+                if (app.incognitoLockManager.verifyCustomPin(pin)) {
                     onUnlocked()
                 } else {
-                    toast("PIN salah")
+                    toast(getString(R.string.pin_wrong))
                 }
-            }
-            .setNegativeButton("Batal", null)
-            .show()
+            },
+        )
+    }
+
+    // --- Live Webpage Thumbnail Capture ---
+
+    private fun captureActiveTabThumbnail() {
+        val tab = tabManager.activeTab ?: return
+        captureTabThumbnail(tab)
+    }
+
+    private fun captureTabThumbnail(tab: BrowserTab) {
+        if (tab.isHome) return
+        val wv = tab.webView ?: return
+        val w = wv.width
+        val h = wv.height
+        if (w <= 0 || h <= 0) return
+
+        runCatching {
+            val targetW = 320
+            val scale = targetW.toFloat() / w.toFloat()
+            val targetH = (h * scale).toInt().coerceIn(220, 460)
+            val bmp = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.RGB_565)
+            val canvas = Canvas(bmp)
+            canvas.scale(scale, scale)
+            canvas.translate(-wv.scrollX.toFloat(), -wv.scrollY.toFloat())
+            wv.draw(canvas)
+            tab.updateThumbnail(bmp)
+        }
     }
 
     // --- Core Tab & WebView Rendering ---
@@ -792,17 +1321,22 @@ class MainActivity : AppCompatActivity() {
     private fun renderActiveTab(tab: BrowserTab) {
         stopElementPicker()
         closeFindBar()
+        setCapsuleCollapsed(false)
+        scrollDeltaAccumulator = 0
+        binding.swipeRefreshWeb.isRefreshing = false
         binding.webViewContainer.removeAllViews()
 
         if (tab.isHome) {
-            binding.webViewContainer.visibility = View.GONE
+            binding.swipeRefreshWeb.visibility = View.GONE
+            binding.swipeRefreshWeb.isEnabled = false
             binding.homeView.visibility = if (tab.isIncognito) View.GONE else View.VISIBLE
             binding.incognitoHomeView.visibility = if (tab.isIncognito) View.VISIBLE else View.GONE
             refreshHomeStats()
         } else {
             binding.homeView.visibility = View.GONE
             binding.incognitoHomeView.visibility = View.GONE
-            binding.webViewContainer.visibility = View.VISIBLE
+            binding.swipeRefreshWeb.visibility = View.VISIBLE
+            binding.swipeRefreshWeb.isEnabled = true
 
             val wv = ensureWebView(tab)
             (wv.parent as? ViewGroup)?.removeView(wv)
@@ -817,36 +1351,59 @@ class MainActivity : AppCompatActivity() {
         }
 
         updateChromeForTab(tab)
-        updateFilgerBadge(app.tabMediaStore.getCount(tab.id))
+        renderTabGroupStrip(tab)
+        updateFilgerChip(if (tab.isHome) 0 else app.tabMediaStore.getCount(tab.id))
         updatePrivacyAndLockState()
     }
 
     private fun ensureWebView(tab: BrowserTab): WebView {
-        tab.webView?.let { return it }
+        val existing = tab.webView
+        val wv = if (existing != null) {
+            (existing.context as? MutableContextWrapper)?.baseContext = this
+            existing.setBackgroundColor(ContextCompat.getColor(this, R.color.sph_surface))
+            existing
+        } else {
+            SphairaWebViewFactory.createWebView(
+                context = this,
+                tab = tab,
+                prefs = app.prefs,
+                repository = app.repository,
+                shieldEngine = app.shieldEngine,
+                mediaStore = app.tabMediaStore,
+                onShieldBlocked = { blockedTab -> app.onShieldBlockedCallback?.invoke(blockedTab) },
+                onPickerSelected = { host, selector -> app.onPickerSelectedCallback?.invoke(host, selector) },
+            ).also { created ->
+                tab.savedState?.let {
+                    runCatching { created.restoreState(it) }
+                    tab.savedState = null
+                }
+                tab.webView = created
+            }
+        }
 
-        val wv = SphairaWebViewFactory.createWebView(
-            context = this,
-            tab = tab,
-            prefs = app.prefs,
-            repository = app.repository,
-            shieldEngine = app.shieldEngine,
-            mediaStore = app.tabMediaStore,
-            onShieldBlocked = { blockedTab ->
-                runOnUiThread {
-                    if (tabManager.activeTab?.id == blockedTab.id) {
-                        updateShieldBadge(blockedTab)
-                    }
+        // Always bind fresh Activity listeners (ensures clean callbacks after theme/language recreation)
+        wv.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
+            if (tabManager.activeTab?.id != tab.id) return@setOnScrollChangeListener
+            if (!app.prefs.autoHideCapsule || tab.isHome) return@setOnScrollChangeListener
+            if (System.currentTimeMillis() - lastCollapseChangeMs < 320L) return@setOnScrollChangeListener
+            val dy = scrollY - oldScrollY
+            if (scrollY <= 16) {
+                scrollDeltaAccumulator = 0
+                setCapsuleCollapsed(false)
+            } else {
+                if ((dy > 0 && scrollDeltaAccumulator < 0) || (dy < 0 && scrollDeltaAccumulator > 0)) {
+                    scrollDeltaAccumulator = 0
                 }
-            },
-            onPickerSelected = { host, selector ->
-                runOnUiThread {
-                    pickerHost = host
-                    pickerSelector = selector
-                    binding.tvPickerSelector.visibility = View.VISIBLE
-                    binding.tvPickerSelector.text = selector
+                scrollDeltaAccumulator += dy
+                if (scrollDeltaAccumulator > 48) {
+                    setCapsuleCollapsed(true)
+                    scrollDeltaAccumulator = 0
+                } else if (scrollDeltaAccumulator < -36) {
+                    setCapsuleCollapsed(false)
+                    scrollDeltaAccumulator = 0
                 }
-            },
-        )
+            }
+        }
 
         wv.webViewClient = SphairaWebViewClient(
             context = this,
@@ -859,13 +1416,25 @@ class MainActivity : AppCompatActivity() {
             callbacks = object : SphairaWebViewClient.BrowserCallbacks {
                 override fun onPageStarted(tab: BrowserTab, url: String) {
                     if (tabManager.activeTab?.id == tab.id) {
+                        setCapsuleCollapsed(false)
                         updateChromeForTab(tab)
+                        renderTabGroupStrip(tab)
                     }
                 }
 
                 override fun onPageFinished(tab: BrowserTab, url: String) {
                     if (tabManager.activeTab?.id == tab.id) {
+                        binding.swipeRefreshWeb.isRefreshing = false
                         updateChromeForTab(tab)
+                        renderTabGroupStrip(tab)
+                        lifecycleScope.launch {
+                            delay(350)
+                            if (tabManager.activeTab?.id == tab.id && !tab.isHome) {
+                                captureTabThumbnail(tab)
+                            }
+                        }
+                    } else if (tab.groupId != null && tab.groupId == tabManager.activeTab?.groupId) {
+                        tabManager.activeTab?.let { renderTabGroupStrip(it) }
                     }
                 }
 
@@ -880,7 +1449,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 override fun onPopupBlocked(url: String) {
-                    toast("Pop-up diblokir")
+                    toast(getString(R.string.popup_blocked))
                 }
             },
         )
@@ -894,16 +1463,35 @@ class MainActivity : AppCompatActivity() {
                 if (tabManager.activeTab?.id == tab.id) {
                     binding.progressBar.visibility = if (pct in 1..99) View.VISIBLE else View.GONE
                     binding.progressBar.progress = pct
+                    if (pct >= 90 && binding.swipeRefreshWeb.isRefreshing) {
+                        binding.swipeRefreshWeb.isRefreshing = false
+                    }
                 }
             },
-            onTitle = { title ->
+            onTitle = {
                 if (tabManager.activeTab?.id == tab.id) {
                     updateChromeForTab(tab)
+                    renderTabGroupStrip(tab)
+                } else if (tab.groupId != null && tab.groupId == tabManager.activeTab?.groupId) {
+                    tabManager.activeTab?.let { renderTabGroupStrip(it) }
                 }
             },
-            onPopupBlocked = { toast("Pop-up diblokir") },
+            onIcon = { bmp ->
+                app.faviconManager.saveCapturedIcon(tab.url, bmp, tab.isIncognito)
+                val cur = tabManager.activeTab
+                if (cur != null && (cur.id == tab.id || (cur.groupId != null && cur.groupId == tab.groupId))) {
+                    renderTabGroupStrip(cur)
+                }
+            },
+            onPopupBlocked = { toast(getString(R.string.popup_blocked)) },
             onOpenNewTab = { url ->
-                val newTab = tabManager.createTab(incognito = tab.isIncognito, select = true)
+                captureActiveTabThumbnail()
+                val newTab = tabManager.createTab(
+                    incognito = tab.isIncognito,
+                    select = true,
+                    groupId = tab.groupId,
+                    parentTabId = tab.id,
+                )
                 renderActiveTab(newTab)
                 loadUrlInActiveTab(url)
             },
@@ -923,7 +1511,6 @@ class MainActivity : AppCompatActivity() {
             onPermissionPrompt = { req -> showWebPermissionDialog(req) },
         )
 
-        // Download Listener offering both DoH/Proxy Local Download AND Send to Filger
         wv.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
             val cookies = if (!tab.isIncognito) {
                 runCatching { CookieManager.getInstance().getCookie(url) }.getOrNull()
@@ -938,7 +1525,6 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        // Long-press link / image context menu
         wv.setOnLongClickListener {
             val hit = wv.hitTestResult
             val extra = hit.extra
@@ -948,27 +1534,38 @@ class MainActivity : AppCompatActivity() {
             } else false
         }
 
-        tab.savedState?.let {
-            runCatching { wv.restoreState(it) }
-            tab.savedState = null
-        }
-        tab.webView = wv
         return wv
     }
 
     private fun loadUrlInActiveTab(url: String) {
         val tab = tabManager.activeTab ?: tabManager.createTab(incognito = false, select = true)
+        val effectiveUrl = if (tab.desktopMode) UrlUtils.toDesktopUrl(url) else url
         tab.isHome = false
-        tab.url = url
+        tab.url = effectiveUrl
         renderActiveTab(tab)
         val headers = if (app.prefs.sendGpcHeader) mapOf("Sec-GPC" to "1", "DNT" to "1") else emptyMap()
-        tab.webView?.loadUrl(url, headers)
+        tab.webView?.loadUrl(effectiveUrl, headers)
+    }
+
+    private fun openUrlInGroupTab(url: String) {
+        val parent = tabManager.activeTab ?: return
+        val child = tabManager.createTabInGroup(parent, select = false)
+        child.isHome = false
+        child.url = url
+        child.title = UrlUtils.displayHost(url).ifBlank { url }
+        val wv = ensureWebView(child)
+        val headers = if (app.prefs.sendGpcHeader) mapOf("Sec-GPC" to "1", "DNT" to "1") else emptyMap()
+        wv.loadUrl(url, headers)
+
+        updateChromeForTab(parent)
+        renderTabGroupStrip(parent)
+        toast(getString(R.string.opened_in_group))
     }
 
     private fun updateChromeForTab(tab: BrowserTab) {
         val isInc = tab.isIncognito
+        val isHome = tab.isHome || tab.url.isBlank()
 
-        // Match top status bar background & system bar icon contrast to Regular vs Incognito
         binding.rootContainer.setBackgroundColor(
             ContextCompat.getColor(this, if (isInc) R.color.sph_incognito_bg else R.color.sph_bg)
         )
@@ -977,82 +1574,106 @@ class MainActivity : AppCompatActivity() {
             darkBackground = isInc || WindowInsetsHelper.isNightMode(this),
         )
 
-        // Bottom Bar Incognito vs Regular dynamic styling
-        binding.bottomBar.setBackgroundColor(
-            ContextCompat.getColor(this, if (isInc) R.color.sph_incognito_surface else R.color.sph_bar_bg)
+        // Authentic iPhone Safari frosted bottom bar & floating address bar styling
+        binding.safariBottomBarContainer.setBackgroundColor(
+            ContextCompat.getColor(this, if (isInc) R.color.sph_safari_bar_private_bg else R.color.sph_safari_bar_bg)
         )
-        binding.omniboxPill.setBackgroundResource(if (isInc) R.drawable.bg_incognito_pill else R.drawable.bg_pill)
+        binding.floatingCapsule.setBackgroundResource(
+            if (isInc) R.drawable.bg_safari_address_bar_private else R.drawable.bg_safari_address_bar
+        )
 
-        val primaryTextColor = ContextCompat.getColor(this, if (isInc) R.color.sph_incognito_text else R.color.sph_text_primary)
-        val secondaryTextColor = ContextCompat.getColor(this, if (isInc) R.color.sph_incognito_muted else R.color.sph_text_secondary)
+        val primaryColor = ContextCompat.getColor(this, if (isInc) R.color.sph_incognito_text else R.color.sph_text_primary)
+        val secondaryColor = ContextCompat.getColor(this, if (isInc) R.color.sph_incognito_muted else R.color.sph_text_secondary)
+        val iosBlue = ContextCompat.getColor(this, if (isInc) R.color.sph_incognito_text else R.color.sph_ios_blue)
 
-        if (tab.isHome || tab.url.isBlank()) {
+        // 5-Icon Safari Toolbar States (‹  ›  ↑  📖  ⧉)
+        val canGoBack = !isHome
+        val canGoForward = (isHome && tab.url.isNotBlank() && tab.webView != null) || (tab.webView?.canGoForward() == true)
+
+        binding.btnNavBack.isEnabled = canGoBack
+        binding.btnNavBack.alpha = if (canGoBack) 1f else 0.28f
+        binding.btnNavBack.imageTintList = ColorStateList.valueOf(iosBlue)
+
+        binding.btnNavForward.isEnabled = canGoForward
+        binding.btnNavForward.alpha = if (canGoForward) 1f else 0.28f
+        binding.btnNavForward.imageTintList = ColorStateList.valueOf(iosBlue)
+
+        binding.btnNavShare.imageTintList = ColorStateList.valueOf(iosBlue)
+        binding.btnNavBookmarks.imageTintList = ColorStateList.valueOf(iosBlue)
+        binding.btnNavTabs.imageTintList = ColorStateList.valueOf(iosBlue)
+
+        if (isHome) {
             binding.ivLockIcon.visibility = View.GONE
             binding.tvUrlDisplay.text = getString(if (isInc) R.string.incognito_search_hint else R.string.search_hint)
-            binding.tvUrlDisplay.setTextColor(secondaryTextColor)
+            binding.tvUrlDisplay.setTextColor(secondaryColor)
+            binding.tvUrlDisplay.setTypeface(null, Typeface.NORMAL)
+
+            binding.btnPillReload.visibility = View.INVISIBLE
+            binding.btnPillReload.isEnabled = false
+            binding.tvCompactUrl.text = getString(R.string.brand_wordmark)
         } else {
             val isHttps = tab.url.startsWith("https://", ignoreCase = true)
             binding.ivLockIcon.visibility = View.VISIBLE
             binding.ivLockIcon.setImageResource(if (isHttps) R.drawable.ic_lock else R.drawable.ic_lock_open)
             binding.ivLockIcon.imageTintList = ColorStateList.valueOf(
-                ContextCompat.getColor(
-                    this,
-                    if (isHttps) (if (isInc) R.color.sph_incognito_muted else R.color.sph_emerald) else R.color.sph_warning,
-                )
+                if (isHttps) secondaryColor else ContextCompat.getColor(this, R.color.sph_status_warn)
             )
-            binding.tvUrlDisplay.text = UrlUtils.displayHost(tab.url).ifBlank { tab.url }
-            binding.tvUrlDisplay.setTextColor(primaryTextColor)
+            binding.ivCompactLock.setImageResource(if (isHttps) R.drawable.ic_lock else R.drawable.ic_lock_open)
+            binding.ivCompactLock.imageTintList = ColorStateList.valueOf(
+                if (isHttps) secondaryColor else ContextCompat.getColor(this, R.color.sph_status_warn)
+            )
+
+            val host = UrlUtils.displayHost(tab.url).ifBlank { tab.url }
+            binding.tvUrlDisplay.text = host
+            binding.tvUrlDisplay.setTextColor(primaryColor)
+            binding.tvUrlDisplay.setTypeface(null, Typeface.BOLD)
+            binding.tvCompactUrl.text = host
+            binding.tvCompactUrl.setTextColor(primaryColor)
+
+            binding.btnPillReload.visibility = View.VISIBLE
+            binding.btnPillReload.isEnabled = true
+            binding.btnPillReload.setImageResource(if (tab.isLoading) R.drawable.ic_close else R.drawable.ic_refresh)
+            binding.btnPillReload.imageTintList = ColorStateList.valueOf(primaryColor)
         }
-
-        // Tab count box
-        val count = if (isInc) tabManager.incognitoCount() else tabManager.regularCount()
-        binding.tvTabCount.text = count.coerceAtLeast(1).toString()
-        binding.tvTabCount.setTextColor(primaryTextColor)
-
-        // Nav strip state
-        val canBack = !tab.isHome && (tab.webView?.canGoBack() == true || tab.url.isNotBlank())
-        val canForward = (tab.isHome && tab.url.isNotBlank()) || (tab.webView?.canGoForward() == true)
-        binding.btnNavBack.alpha = if (canBack) 1f else 0.35f
-        binding.btnNavForward.alpha = if (canForward) 1f else 0.35f
-        binding.btnNavReload.setImageResource(if (tab.isLoading) R.drawable.ic_close else R.drawable.ic_refresh)
 
         updateShieldBadge(tab)
     }
 
     private fun updateShieldBadge(tab: BrowserTab) {
+        val isInc = tab.isIncognito
+        if (isInc) {
+            binding.btnShield.setImageResource(R.drawable.ic_incognito)
+            binding.btnShield.imageTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(this, R.color.sph_incognito_text)
+            )
+            return
+        }
+
         val host = UrlUtils.extractHost(tab.url)
         val siteCfg = app.repository.getSiteShieldSync(host, app.prefs)
-        val count = tab.blockedCount.get()
+        binding.btnShield.setImageResource(if (siteCfg.shieldsEnabled) R.drawable.ic_shield else R.drawable.ic_shield_off)
+        val tintColor = ContextCompat.getColor(
+            this,
+            if (siteCfg.shieldsEnabled) R.color.sph_ios_blue else R.color.sph_text_muted,
+        )
+        binding.btnShield.imageTintList = ColorStateList.valueOf(tintColor)
+    }
 
-        binding.ivShieldIcon.setImageResource(if (siteCfg.shieldsEnabled) R.drawable.ic_shield else R.drawable.ic_shield_off)
-        val tintColor = when {
-            !siteCfg.shieldsEnabled -> ContextCompat.getColor(this, R.color.sph_text_secondary)
-            tab.isIncognito -> ContextCompat.getColor(this, R.color.sph_incognito_muted)
-            else -> ContextCompat.getColor(this, R.color.sph_emerald)
-        }
-        binding.ivShieldIcon.imageTintList = ColorStateList.valueOf(tintColor)
-
-        if (count > 0 && siteCfg.shieldsEnabled) {
-            binding.tvShieldBadge.visibility = View.VISIBLE
-            binding.tvShieldBadge.text = if (count > 99) "99+" else count.toString()
-            binding.tvShieldBadge.setBackgroundResource(if (tab.isIncognito) R.drawable.bg_badge_violet else R.drawable.bg_badge_green)
+    private fun updateFilgerChip(count: Int) {
+        val active = tabManager.activeTab
+        if (count > 0 && active != null && !active.isHome && !isCapsuleCollapsed) {
+            binding.tvFilgerChipCount.text = getString(R.string.filger_chip_count, count)
+            if (binding.btnFilgerChip.visibility != View.VISIBLE) {
+                binding.btnFilgerChip.alpha = 0f
+                binding.btnFilgerChip.visibility = View.VISIBLE
+                binding.btnFilgerChip.animate().alpha(1f).setDuration(180).start()
+            }
         } else {
-            binding.tvShieldBadge.visibility = View.GONE
+            binding.btnFilgerChip.visibility = View.GONE
         }
     }
 
-    private fun updateFilgerBadge(count: Int) {
-        if (count > 0) {
-            binding.tvFilgerBadge.visibility = View.VISIBLE
-            binding.tvFilgerBadge.text = if (count > 99) "99+" else count.toString()
-            binding.ivFilgerIcon.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.sph_filger_blue))
-        } else {
-            binding.tvFilgerBadge.visibility = View.GONE
-            binding.ivFilgerIcon.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.sph_text_secondary))
-        }
-    }
-
-    // --- Dialogs & Context Menus ---
+    // --- Custom Liquid Glass Dialogs & Context Menus ---
 
     private fun showDownloadChoiceDialog(
         url: String,
@@ -1062,61 +1683,79 @@ class MainActivity : AppCompatActivity() {
         cookies: String?,
         referer: String?,
     ) {
-        val options = mutableListOf("Unduh Lokal (Perangkat)")
-        if (app.prefs.isFilgerConfigured) options.add("Kirim ke Filger Server")
-        options.add("Salin URL")
-
-        AlertDialog.Builder(this)
-            .setTitle("Unduh File")
-            .setItems(options.toTypedArray()) { _, which ->
-                when (options[which]) {
-                    "Unduh Lokal (Perangkat)" -> {
-                        app.downloadController.startDownload(url, userAgent, contentDisposition, mimeType, cookies, referer)
-                        toast("Mengunduh...")
-                    }
-                    "Kirim ke Filger Server" -> {
-                        sendDirectUrlToFilger(url, userAgent, cookies, referer)
-                    }
-                    "Salin URL" -> copyTextToClipboard(url)
-                }
+        val options = mutableListOf(
+            SphairaDialog.ActionOption(getString(R.string.download_local_device), accent = true) {
+                app.downloadController.startDownload(url, userAgent, contentDisposition, mimeType, cookies, referer)
+                toast(getString(R.string.downloading_toast))
             }
-            .show()
+        )
+        if (app.prefs.isFilgerConfigured) {
+            options.add(
+                SphairaDialog.ActionOption(getString(R.string.send_to_filger_server)) {
+                    sendDirectUrlToFilger(url, userAgent, cookies, referer)
+                }
+            )
+        }
+        options.add(
+            SphairaDialog.ActionOption(getString(R.string.copy_url)) {
+                copyTextToClipboard(url)
+            }
+        )
+
+        SphairaDialog.showActionList(
+            context = this,
+            title = getString(R.string.download_file_title),
+            subtitle = UrlUtils.displayHost(url).ifBlank { url },
+            options = options,
+        )
     }
 
     private fun showLinkContextMenu(url: String, isIncognito: Boolean) {
         val options = mutableListOf(
-            "Buka di Tab Baru",
-            "Buka di Incognito",
-            "Salin URL",
-            "Unduh Lokal",
+            SphairaDialog.ActionOption(getString(R.string.open_in_new_tab_group), accent = true) {
+                openUrlInGroupTab(url)
+            },
+            SphairaDialog.ActionOption(getString(R.string.open_in_new_tab)) {
+                captureActiveTabThumbnail()
+                val parentId = tabManager.activeTab?.id
+                val t = tabManager.createTab(incognito = isIncognito, select = true, parentTabId = parentId)
+                renderActiveTab(t)
+                loadUrlInActiveTab(url)
+            },
+            SphairaDialog.ActionOption(getString(R.string.open_in_private)) {
+                captureActiveTabThumbnail()
+                val parentId = tabManager.activeTab?.id
+                val t = tabManager.createTab(incognito = true, select = true, parentTabId = parentId)
+                renderActiveTab(t)
+                loadUrlInActiveTab(url)
+            },
+            SphairaDialog.ActionOption(getString(R.string.copy_url)) {
+                copyTextToClipboard(url)
+            },
+            SphairaDialog.ActionOption(getString(R.string.download_local_short)) {
+                app.downloadController.startDownload(url = url, referer = tabManager.activeTab?.url)
+                toast(getString(R.string.downloading_toast))
+            },
         )
-        if (app.prefs.isFilgerConfigured) options.add("Kirim ke Filger")
-
-        AlertDialog.Builder(this)
-            .setTitle(UrlUtils.displayHost(url).ifBlank { url })
-            .setItems(options.toTypedArray()) { _, which ->
-                when (options[which]) {
-                    "Buka di Tab Baru" -> {
-                        val t = tabManager.createTab(incognito = isIncognito, select = true)
-                        renderActiveTab(t)
-                        loadUrlInActiveTab(url)
-                    }
-                    "Buka di Incognito" -> {
-                        val t = tabManager.createTab(incognito = true, select = true)
-                        renderActiveTab(t)
-                        loadUrlInActiveTab(url)
-                    }
-                    "Salin URL" -> copyTextToClipboard(url)
-                    "Unduh Lokal" -> {
-                        app.downloadController.startDownload(url = url, referer = tabManager.activeTab?.url)
-                        toast("Mengunduh...")
-                    }
-                    "Kirim ke Filger" -> {
-                        sendDirectUrlToFilger(url, tabManager.activeTab?.webView?.settings?.userAgentString, null, tabManager.activeTab?.url)
-                    }
+        if (app.prefs.isFilgerConfigured) {
+            options.add(
+                SphairaDialog.ActionOption(getString(R.string.send_to_filger_short)) {
+                    sendDirectUrlToFilger(
+                        url,
+                        tabManager.activeTab?.webView?.settings?.userAgentString,
+                        null,
+                        tabManager.activeTab?.url,
+                    )
                 }
-            }
-            .show()
+            )
+        }
+
+        SphairaDialog.showActionList(
+            context = this,
+            title = UrlUtils.displayHost(url).ifBlank { url },
+            subtitle = url,
+            options = options,
+        )
     }
 
     private fun sendDirectUrlToFilger(url: String, userAgent: String?, cookies: String?, referer: String?) {
@@ -1134,37 +1773,41 @@ class MainActivity : AppCompatActivity() {
                     headers = headers,
                 )
             )
-            res.onSuccess { name -> toast("Terkirim ke Filger: $name") }
-                .onFailure { err -> toast("Gagal kirim: ${err.message}") }
+            res.onSuccess { name -> toast(getString(R.string.filger_sent, name)) }
+                .onFailure { err -> toast(getString(R.string.filger_send_failed, err.message ?: "")) }
         }
     }
 
     private fun handleExternalScheme(url: String) {
-        AlertDialog.Builder(this)
-            .setTitle("Buka aplikasi eksternal?")
-            .setMessage(url.take(120))
-            .setPositiveButton("Buka") { _, _ ->
+        SphairaDialog.showConfirm(
+            context = this,
+            title = getString(R.string.external_app_title),
+            message = url.take(120),
+            positiveLabel = getString(R.string.open),
+            onConfirm = {
                 runCatching {
                     val intent = Intent.parseUri(url, Intent.URI_INTENT_SCHEME)
                     intent.addCategory(Intent.CATEGORY_BROWSABLE)
                     intent.component = null
                     startActivity(intent)
                 }.onFailure {
-                    toast("Tidak ada aplikasi untuk tautan ini")
+                    toast(getString(R.string.no_app_for_link))
                 }
-            }
-            .setNegativeButton("Batal", null)
-            .show()
+            },
+        )
     }
 
     private fun showWebPermissionDialog(request: PermissionRequest) {
-        val host = request.origin?.host ?: "Situs ini"
-        AlertDialog.Builder(this)
-            .setTitle("Izin Situs")
-            .setMessage("$host meminta izin akses perangkat.")
-            .setPositiveButton("Izinkan") { _, _ -> runCatching { request.grant(request.resources) } }
-            .setNegativeButton("Tolak") { _, _ -> runCatching { request.deny() } }
-            .show()
+        val host = request.origin?.host ?: getString(R.string.site_permission_this_site)
+        SphairaDialog.showConfirm(
+            context = this,
+            title = getString(R.string.site_permission_title),
+            message = getString(R.string.site_permission_msg, host),
+            positiveLabel = getString(R.string.allow),
+            negativeLabel = getString(R.string.deny),
+            onConfirm = { runCatching { request.grant(request.resources) } },
+            onCancel = { runCatching { request.deny() } },
+        )
     }
 
     private fun showCustomFullscreenView(view: View, callback: WebChromeClient.CustomViewCallback) {
@@ -1194,13 +1837,14 @@ class MainActivity : AppCompatActivity() {
         val prevCallback = customViewCallback
         if (prevView == null && prevCallback == null) return
 
-        // Clear references first to prevent re-entrant loops when onCustomViewHidden() calls back
         customView = null
         customViewCallback = null
 
         binding.fullscreenContainer.removeAllViews()
         binding.fullscreenContainer.visibility = View.GONE
-        binding.browserRoot.visibility = View.VISIBLE
+        if (binding.incognitoLockOverlay.visibility != View.VISIBLE) {
+            binding.browserRoot.visibility = View.VISIBLE
+        }
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         WindowInsetsHelper.setFullscreenSystemBars(this, fullscreen = false)
@@ -1234,7 +1878,15 @@ class MainActivity : AppCompatActivity() {
                         wv.goBack()
                         return
                     }
+                    // System Back on a child tab opened from a link closes that tab and returns to its parent tab
+                    if (tab != null && !tab.isHome && tab.parentTabId != null && tabManager.getAllTabs().size > 1) {
+                        val next = tabManager.closeTab(tab.id)
+                        renderActiveTab(next)
+                        updatePrivacyAndLockState()
+                        return
+                    }
                     if (tab != null && !tab.isHome) {
+                        captureActiveTabThumbnail()
                         tab.isHome = true
                         renderActiveTab(tab)
                         return
@@ -1250,7 +1902,7 @@ class MainActivity : AppCompatActivity() {
         if (text.isBlank()) return
         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         cm.setPrimaryClip(ClipData.newPlainText("URL", text))
-        toast("URL disalin")
+        toast(getString(R.string.url_copied))
     }
 
     private fun toast(msg: String) {
@@ -1260,6 +1912,8 @@ class MainActivity : AppCompatActivity() {
     // --- Inner Adapters ---
 
     private class SpeedDialAdapter(
+        private val faviconManager: FaviconManager,
+        private val scope: LifecycleCoroutineScope,
         private val onOpen: (SpeedDialItem) -> Unit,
         private val onAdd: () -> Unit,
         private val onDelete: (SpeedDialItem) -> Unit,
@@ -1272,46 +1926,105 @@ class MainActivity : AppCompatActivity() {
             notifyDataSetChanged()
         }
 
-        class VH(val b: ItemSpeedDialBinding) : RecyclerView.ViewHolder(b.root)
+        class VH(val b: ItemSpeedDialBinding) : RecyclerView.ViewHolder(b.root) {
+            var iconJob: Job? = null
+            var boundUrl: String = ""
+        }
 
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH =
-            VH(ItemSpeedDialBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+            val b = ItemSpeedDialBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+            b.favTileBox.clipToOutline = true
+            IosMotion.attachPressScale(b.favTileBox, 0.92f)
+            return VH(b)
+        }
 
         override fun getItemCount(): Int = items.size + 1
 
         override fun onBindViewHolder(holder: VH, position: Int) {
+            holder.iconJob?.cancel()
             val ctx = holder.b.root.context
             val density = ctx.resources.displayMetrics.density
+            val iconView = holder.b.ivDialIcon
+
             if (position == items.size) {
-                val bg = GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadius = 16f * density
-                    setColor(ContextCompat.getColor(ctx, R.color.sph_surface_elevated))
-                    setStroke((1f * density).toInt(), ContextCompat.getColor(ctx, R.color.sph_border))
-                }
-                holder.b.tvDialBadge.background = bg
-                holder.b.tvDialBadge.text = "+"
-                holder.b.tvDialBadge.setTextColor(ContextCompat.getColor(ctx, R.color.sph_text_secondary))
-                holder.b.tvDialTitle.text = "Tambah"
+                holder.boundUrl = ""
+                val pad = (18 * density).toInt()
+                iconView.setPadding(pad, pad, pad, pad)
+                iconView.scaleType = ImageView.ScaleType.FIT_CENTER
+                iconView.setImageResource(R.drawable.ic_plus)
+                iconView.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.sph_ios_blue))
+                holder.b.tvDialTitle.text = ctx.getString(R.string.add)
+                holder.b.tvDialTitle.setTextColor(ContextCompat.getColor(ctx, R.color.sph_text_secondary))
                 holder.b.root.setOnClickListener { onAdd() }
                 holder.b.root.setOnLongClickListener(null)
             } else {
                 val item = items[position]
-                val parsedColor = runCatching { Color.parseColor(item.colorHex) }.getOrDefault(Color.parseColor("#047857"))
-                val bg = GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadius = 16f * density
-                    setColor(parsedColor)
-                }
-                holder.b.tvDialBadge.background = bg
-                holder.b.tvDialBadge.text = item.title.take(1).uppercase()
-                holder.b.tvDialBadge.setTextColor(Color.WHITE)
+                holder.boundUrl = item.url
                 holder.b.tvDialTitle.text = item.title
+                holder.b.tvDialTitle.setTextColor(ContextCompat.getColor(ctx, R.color.sph_text_primary))
+
+                val builtIn = faviconManager.builtInDrawableForUrl(item.url)
+                val cached = faviconManager.getMemoryCached(item.url)
+
+                when {
+                    builtIn != null -> {
+                        val pad = (12 * density).toInt()
+                        iconView.setPadding(pad, pad, pad, pad)
+                        iconView.scaleType = ImageView.ScaleType.FIT_CENTER
+                        iconView.imageTintList = null
+                        iconView.setImageResource(builtIn)
+                    }
+                    cached != null -> {
+                        bindFaviconBitmap(iconView, cached, density, animate = false)
+                    }
+                    else -> {
+                        // Clean globe vector placeholder (NEVER text initials) while fetching real favicon
+                        val pad = (15 * density).toInt()
+                        iconView.setPadding(pad, pad, pad, pad)
+                        iconView.scaleType = ImageView.ScaleType.FIT_CENTER
+                        iconView.imageTintList = null
+                        iconView.setImageResource(R.drawable.ic_site_globe)
+
+                        holder.iconJob = scope.launch {
+                            val bmp = faviconManager.loadOrFetch(item.url)
+                            if (bmp != null && holder.boundUrl == item.url) {
+                                bindFaviconBitmap(iconView, bmp, density, animate = true)
+                            }
+                        }
+                    }
+                }
+
                 holder.b.root.setOnClickListener { onOpen(item) }
                 holder.b.root.setOnLongClickListener {
                     onDelete(item)
                     true
                 }
+            }
+        }
+
+        private fun bindFaviconBitmap(
+            iconView: ImageView,
+            bitmap: Bitmap,
+            density: Float,
+            animate: Boolean,
+        ) {
+            iconView.imageTintList = null
+            // Large apple-touch-icons look best edge-to-edge; smaller favicons get clean centered padding
+            if (bitmap.width >= 64 && bitmap.height >= 64) {
+                iconView.setPadding(0, 0, 0, 0)
+                iconView.scaleType = ImageView.ScaleType.CENTER_CROP
+            } else {
+                val pad = (13 * density).toInt()
+                iconView.setPadding(pad, pad, pad, pad)
+                iconView.scaleType = ImageView.ScaleType.FIT_CENTER
+            }
+            if (animate) {
+                iconView.alpha = 0f
+                iconView.setImageBitmap(bitmap)
+                iconView.animate().alpha(1f).setDuration(180).setInterpolator(IosMotion.EASE_OUT).start()
+            } else {
+                iconView.alpha = 1f
+                iconView.setImageBitmap(bitmap)
             }
         }
     }

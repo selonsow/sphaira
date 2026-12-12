@@ -11,6 +11,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.sphaira.browser.R
 import com.sphaira.browser.SphairaApp
 import com.sphaira.browser.browser.UrlUtils
 import com.sphaira.browser.data.LocalDownloadItem
@@ -31,7 +32,7 @@ class DownloadsActivity : AppCompatActivity() {
         setContentView(binding.root)
         WindowInsetsHelper.applyStandardSystemInsets(this, binding.root)
 
-        binding.tvListTitle.text = "Downloads"
+        binding.tvListTitle.text = getString(R.string.downloads)
         binding.btnListBack.setOnClickListener { finish() }
 
         adapter = DownloadsAdapter(
@@ -66,7 +67,7 @@ class DownloadsActivity : AppCompatActivity() {
             val items = app.repository.getDownloads()
             adapter.submit(items)
             binding.tvListEmpty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
-            binding.tvListEmpty.text = "Belum ada unduhan"
+            binding.tvListEmpty.text = getString(R.string.downloads_empty)
         }
     }
 
@@ -79,7 +80,7 @@ class DownloadsActivity : AppCompatActivity() {
             }
             startActivity(intent)
         }.onFailure {
-            Toast.makeText(this, "Tidak ada aplikasi untuk membuka file ini", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.no_app_for_file), Toast.LENGTH_SHORT).show()
         }
     }
 

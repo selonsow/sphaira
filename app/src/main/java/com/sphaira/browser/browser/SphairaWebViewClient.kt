@@ -95,6 +95,11 @@ class SphairaWebViewClient(
         val enforceHttps = siteCfg.shieldsEnabled && siteCfg.httpsOnly && host !in httpFallbackHosts
         targetUrl = UrlUtils.upgradeToHttpsIfAllowed(targetUrl, enforceHttps)
 
+        // When Desktop Mode is active, prevent redirects back to mobile subdomains (m.youtube.com, *.m.wikipedia.org)
+        if (request.isForMainFrame && tab.desktopMode) {
+            targetUrl = UrlUtils.toDesktopUrl(targetUrl)
+        }
+
         if (targetUrl != rawUrl) {
             val extraHeaders = if (prefs.sendGpcHeader) mapOf("Sec-GPC" to "1", "DNT" to "1") else emptyMap()
             view.loadUrl(targetUrl, extraHeaders)
@@ -181,6 +186,11 @@ class SphairaWebViewClient(
         SphairaWebViewFactory.applySettings(view, tab, prefs, blockScripts = siteCfg.shieldsEnabled && siteCfg.blockScripts)
         callbacks.onPageStarted(tab, url)
 
+        // Early Desktop Mode viewport & navigator override
+        if (tab.desktopMode) {
+            injectDesktopModeScript(view)
+        }
+
         // Early cosmetic injection to prevent ad flicker before page finishes loading
         if (siteCfg.shieldsEnabled && prefs.cosmeticFiltering) {
             scope.launch {
@@ -208,7 +218,10 @@ class SphairaWebViewClient(
             scope.launch { repository.addHistory(tab.title, url) }
         }
 
-        // Inject Cosmetic CSS (Shields + Element Picker) + Userscripts + Force Dark CSS fallback
+        // Inject Cosmetic CSS (Shields + Element Picker) + Desktop Mode viewport + Userscripts + Force Dark CSS fallback
+        if (tab.desktopMode) {
+            injectDesktopModeScript(view)
+        }
         val host = UrlUtils.extractHost(url)
         scope.launch {
             val siteCfg = repository.getSiteShieldSync(host, prefs)
@@ -238,6 +251,20 @@ class SphairaWebViewClient(
         }
     }
 
+    private fun injectDesktopModeScript(view: WebView) {
+        scope.launch {
+            val js = withContext(Dispatchers.IO) {
+                runCatching { context.assets.open("js/desktop_mode.js").bufferedReader().use { it.readText() } }
+                    .getOrDefault("")
+            }
+            if (js.isNotBlank()) {
+                withContext(Dispatchers.Main) {
+                    view.evaluateJavascript(js, null)
+                }
+            }
+        }
+    }
+
     private suspend fun injectStyle(view: WebView, styleId: String, css: String) {
         val escaped = css.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ")
         val js = "(function(){var s=document.getElementById('$styleId');if(!s){s=document.createElement('style');s.id='$styleId';(document.head||document.documentElement).appendChild(s);}s.textContent='$escaped';})();"
@@ -254,6 +281,7 @@ class SphairaWebChromeClient(
     private val shieldEngine: ShieldEngine,
     private val onProgress: (Int) -> Unit,
     private val onTitle: (String) -> Unit,
+    private val onIcon: (Bitmap) -> Unit = {},
     private val onPopupBlocked: (String) -> Unit,
     private val onOpenNewTab: (String) -> Unit,
     private val onFileChooser: (ValueCallback<Array<Uri>>, WebChromeClient.FileChooserParams) -> Boolean,
@@ -271,6 +299,13 @@ class SphairaWebChromeClient(
         if (!title.isNullOrBlank()) {
             tab.title = title
             onTitle(title)
+        }
+    }
+
+    override fun onReceivedIcon(view: WebView?, icon: Bitmap?) {
+        if (icon != null && !icon.isRecycled) {
+            tab.favicon = icon
+            onIcon(icon)
         }
     }
 

@@ -2,20 +2,20 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/sph_surface"
+    android:background="@drawable/bg_floating_sheet"
     android:orientation="vertical"
-    android:paddingHorizontal="20dp"
+    android:paddingHorizontal="18dp"
     android:paddingTop="12dp"
-    android:paddingBottom="24dp">
+    android:paddingBottom="18dp">
 
     <View
-        android:layout_width="40dp"
+        android:layout_width="36dp"
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="16dp"
+        android:layout_marginBottom="14dp"
         android:background="@drawable/bg_sheet_handle" />
 
-    <!-- Header -->
+    <!-- Header: Host + Active Rules + Master Switch -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -29,19 +29,22 @@
             android:orientation="vertical">
 
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/shields"
-                android:textColor="@color/sph_text_primary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <TextView
                 android:id="@+id/tvShieldHost"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="@color/sph_text_primary"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvShieldSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
                 android:textColor="@color/sph_text_secondary"
-                android:textSize="12sp" />
+                android:textSize="12.5sp" />
         </LinearLayout>
 
         <com.google.android.material.materialswitch.MaterialSwitch
@@ -50,55 +53,58 @@
             android:layout_height="wrap_content" />
     </LinearLayout>
 
-    <!-- Hero Blocked Stats -->
+    <!-- Hero Blocked Stat Strip -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:background="@drawable/bg_emerald_soft"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_card_elevated"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="16dp">
+        android:padding="14dp">
+
+        <TextView
+            android:id="@+id/tvBlockedCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:letterSpacing="-0.03"
+            android:text="0"
+            android:textColor="@color/sph_text_primary"
+            android:textSize="32sp"
+            android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
-                android:id="@+id/tvBlockedCount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="0"
-                android:textColor="@color/sph_emerald"
-                android:textSize="28sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Diblokir di halaman ini"
+                android:text="@string/shields_blocked_page"
                 android:textColor="@color/sph_text_secondary"
                 android:textSize="12sp" />
-        </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvBlockedDomains"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="end"
-            android:lineSpacingExtra="2dp"
-            android:textColor="@color/sph_text_secondary"
-            android:textSize="11sp" />
+            <TextView
+                android:id="@+id/tvBlockedDomains"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textColor="@color/sph_text_muted"
+                android:textSize="11sp" />
+        </LinearLayout>
     </LinearLayout>
 
-    <!-- Shield Level Selector (Brave-style: Standard vs Aggressive) -->
+    <!-- Monochrome Segmented Level Selector (Standard vs Aggressive) -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="38dp"
+        android:layout_height="42dp"
         android:layout_marginTop="12dp"
-        android:background="@drawable/bg_card_elevated"
+        android:background="@drawable/bg_segmented_track"
         android:orientation="horizontal"
         android:padding="3dp">
 
@@ -107,11 +113,11 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@drawable/bg_btn_primary"
+            android:background="@drawable/bg_ios_segmented_thumb"
             android:gravity="center"
-            android:text="Standar"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp"
+            android:text="@string/shield_mode_standard"
+            android:textColor="@color/sph_text_primary"
+            android:textSize="13sp"
             android:textStyle="bold" />
 
         <TextView
@@ -120,66 +126,89 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="Agresif"
+            android:text="@string/shield_mode_aggressive"
             android:textColor="@color/sph_text_secondary"
-            android:textSize="12sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Minimalist Single-Line Toggles -->
+    <!-- Monochrome Grouped Toggles Card -->
     <LinearLayout
         android:id="@+id/shieldTogglesGroup"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:orientation="vertical">
+        android:background="@drawable/bg_card_elevated"
+        android:orientation="vertical"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="4dp">
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/swBlockAds"
             android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:text="Iklan &amp; Tracker"
+            android:layout_height="44dp"
+            android:text="@string/shield_ads_trackers"
             android:textColor="@color/sph_text_primary"
             android:textSize="13sp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0.5dp"
+            android:background="@color/sph_hairline" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/swBlockPopups"
             android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:text="Pop-up &amp; Redirect"
+            android:layout_height="44dp"
+            android:text="@string/shield_popups"
             android:textColor="@color/sph_text_primary"
             android:textSize="13sp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0.5dp"
+            android:background="@color/sph_hairline" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/swHttpsOnly"
             android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:text="HTTPS-Only"
+            android:layout_height="44dp"
+            android:text="@string/shield_https_only"
             android:textColor="@color/sph_text_primary"
             android:textSize="13sp" />
 
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/swBlockJs"
+        <View
             android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:text="Blokir JavaScript"
-            android:textColor="@color/sph_text_primary"
-            android:textSize="13sp" />
+            android:layout_height="0.5dp"
+            android:background="@color/sph_hairline" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/swAntiFp"
             android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:text="Anti-Fingerprinting"
+            android:layout_height="44dp"
+            android:text="@string/shield_anti_fp"
+            android:textColor="@color/sph_text_primary"
+            android:textSize="13sp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0.5dp"
+            android:background="@color/sph_hairline" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swBlockJs"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:text="@string/shield_block_js"
             android:textColor="@color/sph_text_primary"
             android:textSize="13sp" />
     </LinearLayout>
 
-    <!-- Actions -->
+    <!-- Dual Pill CTAs -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="14dp"
         android:orientation="horizontal">
 
         <TextView
@@ -188,10 +217,10 @@
             android:layout_height="44dp"
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_btn_danger"
+            android:background="@drawable/bg_btn_outline"
             android:gravity="center"
             android:text="@string/pick_element"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/sph_text_primary"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -201,10 +230,10 @@
             android:layout_height="44dp"
             android:layout_marginStart="6dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_card_elevated"
+            android:background="@drawable/bg_btn_inverted"
             android:gravity="center"
-            android:text="Daftar Filter"
-            android:textColor="@color/sph_text_primary"
+            android:text="@string/filter_lists"
+            android:textColor="@color/sph_accent_on_solid"
             android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>

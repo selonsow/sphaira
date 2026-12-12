@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sphaira</string>
+    <string name="brand_wordmark">sphaira</string>
+
+    <!-- Common -->
+    <string name="save">Simpan</string>
+    <string name="cancel">Batal</string>
+    <string name="delete">Hapus</string>
+    <string name="close">Tutup</string>
+    <string name="open">Buka</string>
+    <string name="add">Tambah</string>
+    <string name="copy">Salin</string>
+    <string name="share">Bagikan</string>
+    <string name="edit_url">Edit URL</string>
+    <string name="back">Kembali</string>
+    <string name="forward">Maju</string>
+    <string name="reload">Muat Ulang</string>
+    <string name="home">Beranda</string>
+    <string name="later">Nanti</string>
+    <string name="search">Cari</string>
+    <string name="send">Kirim</string>
+    <string name="update">Perbarui</string>
+    <string name="updating">Memperbarui…</string>
+    <string name="apply">Terapkan</string>
+    <string name="active">Aktif</string>
+    <string name="empty_data">Belum ada data</string>
+    <string name="failed_prefix">Gagal: %1$s</string>
+
+    <!-- Home & Floating Capsule -->
+    <string name="search_hint">Cari atau masukkan situs</string>
+    <string name="incognito_search_hint">Cari secara privat</string>
+    <string name="safari_favorites">Favorit</string>
+    <string name="safari_privacy_report">Laporan Privasi</string>
+    <string name="safari_privacy_sub">Pelacak dicegah memprofilkan Anda</string>
+    <string name="safari_privacy_doh_sub">Pelacak dicegah · DoH aktif</string>
+    <string name="safari_privacy_proxy_sub">Pelacak dicegah · Proxy aktif</string>
+    <string name="safari_done">Selesai</string>
+    <string name="safari_tabs">Tab</string>
+    <string name="home_stats_blocked">%1$s diblokir</string>
+    <string name="home_stats_doh_blocked">DoH · %1$s diblokir</string>
+    <string name="home_stats_proxy_blocked">Proxy · %1$s diblokir</string>
+    <string name="filger_chip_count">Filger · %1$d</string>
+    <string name="add_shortcut_title">Tambah Pintasan</string>
+    <string name="delete_shortcut_title">Hapus %1$s?</string>
+    <string name="shortcut_title_hint">Judul</string>
+    <string name="shortcut_url_hint">https://…</string>
+    <string name="url_copied">URL disalin</string>
+    <string name="popup_blocked">Pop-up diblokir</string>
+
+    <!-- Omnibox -->
+    <string name="omnibox_local_header">LOKAL · TANPA TELEMETRI</string>
+    <string name="find_in_page_hint">Cari di halaman…</string>
+    <string name="find_prev">Sebelumnya</string>
+    <string name="find_next">Berikutnya</string>
+
+    <!-- Element Picker -->
+    <string name="pick_element">Pilih Elemen</string>
+    <string name="picker_short">Picker</string>
+    <string name="parent_up">Parent ↑</string>
+    <string name="hide">Sembunyikan</string>
+    <string name="picker_rule_header">ATURAN KOSMETIK · SQLITE</string>
+    <string name="element_hidden_permanently">Elemen disembunyikan permanen</string>
+
+    <!-- Shields Sheet -->
+    <string name="shields">Shields</string>
+    <string name="shields_global">Pengaturan Global</string>
+    <string name="shields_active_rules">%1$s aturan aktif</string>
+    <string name="shields_blocked_page">diblokir di halaman ini</string>
+    <string name="shield_mode_standard">Standar</string>
+    <string name="shield_mode_aggressive">Agresif</string>
+    <string name="shield_ads_trackers">Iklan &amp; Pelacak</string>
+    <string name="shield_popups">Blokir Pop-up &amp; Redirect</string>
+    <string name="shield_https_only">HTTPS-Only</string>
+    <string name="shield_block_js">Blokir JavaScript</string>
+    <string name="shield_anti_fp">Anti-Fingerprinting</string>
+    <string name="filter_lists">Daftar Filter</string>
+
+    <!-- Quick Menu Sheet -->
+    <string name="menu">Menu</string>
+    <string name="copy_url">Salin URL</string>
+    <string name="menu_save">Simpan</string>
+    <string name="menu_saved">Tersimpan</string>
+    <string name="bookmarks">Bookmark</string>
+    <string name="history">Riwayat</string>
+    <string name="downloads">Unduhan</string>
+    <string name="menu_find">Cari Teks</string>
+    <string name="menu_desktop">Desktop</string>
+    <string name="menu_dark">Gelap</string>
+    <string name="menu_reader">Baca</string>
+    <string name="userscripts">Script</string>
+    <string name="menu_clear">Hapus</string>
+    <string name="settings">Setelan</string>
+    <string name="bookmark_added">Disimpan ke Bookmark</string>
+    <string name="bookmark_removed">Dihapus dari Bookmark</string>
+    <string name="desktop_mode_on">Mode Desktop aktif</string>
+    <string name="mobile_mode_on">Mode Mobile aktif</string>
+    <string name="force_dark_on">Force Dark aktif</string>
+    <string name="force_dark_off">Force Dark nonaktif</string>
+    <string name="clear_data_title">Hapus data penjelajahan?</string>
+    <string name="clear_data_msg">Riwayat, cookie, dan cache akan dihapus permanen.</string>
+    <string name="clear_data_done">Data penjelajahan dihapus</string>
+
+    <!-- Private / Incognito & Lock Screen -->
+    <string name="incognito">Private</string>
+    <string name="private_mode_title">Mode Private</string>
+    <string name="private_badge_isolated">Profil Terisolasi · Private</string>
+    <string name="incognito_sub">Riwayat, cookie &amp; sesi lenyap saat ditutup.</string>
+    <string name="private_guar_1">Cookie &amp; riwayat lenyap otomatis</string>
+    <string name="private_guar_2">Layar blur otomatis di Recent Apps</string>
+    <string name="private_guar_3">Terkunci biometrik saat kembali</string>
+    <string name="close_all_private">Tutup Semua Private</string>
+    <string name="incognito_locked">Private Terkunci</string>
+    <string name="locked_tab_count">Sesi privat terlindungi</string>
+    <string name="open_in_new_tab_group">Buka di tab baru dalam grup</string>
+    <string name="opened_in_group">Dibuka di grup tab</string>
+    <string name="unlock">Buka Kunci (Sidik Jari / PIN)</string>
+    <string name="close_all_tabs">Tutup &amp; Hapus Semua Tab Private</string>
+    <string name="regular_tabs">Kembali ke Tab Reguler</string>
+    <string name="biometric_prompt_title">Buka Private</string>
+    <string name="biometric_prompt_subtitle">Verifikasi untuk melanjutkan sesi privat</string>
+    <string name="pin_unlock_hint">Masukkan PIN Private</string>
+    <string name="pin_wrong">PIN salah</string>
+    <string name="pin_setup_title">Atur PIN Private</string>
+    <string name="pin_setup_hint">PIN 4–8 digit</string>
+    <string name="pin_saved">PIN Private tersimpan</string>
+    <string name="pin_min_digits">Minimal 4 digit</string>
+
+    <!-- Tab Switcher -->
+    <string name="tabs_regular_count">Reguler · %1$d</string>
+    <string name="tabs_private_count">Private · %1$d</string>
+    <string name="tabs_private_locked_count">Private · %1$d 🔒</string>
+    <string name="new_tab">+ Tab Baru</string>
+    <string name="new_private">+ Private</string>
+    <string name="close_all">Tutup Semua</string>
+    <string name="tab_new_title">Tab Baru</string>
+    <string name="tab_home_subtitle">Beranda</string>
+    <string name="tab_private_subtitle">Tab Privat</string>
+    <string name="tab_shield_blocked">Shield %1$d</string>
+    <string name="tab_hibernated">Hibernasi · 0 MB</string>
+    <string name="close_tab_desc">Tutup tab</string>
+    <string name="tab_groups">Grup Tab</string>
+    <string name="tab_group_default_name">Grup %1$d</string>
+    <string name="tab_group_new">Grup Tab Baru</string>
+    <string name="tab_group_name_hint">Nama grup tab</string>
+    <string name="tab_group_rename">Ubah Nama</string>
+    <string name="tab_group_ungroup">Pisahkan Tab</string>
+    <string name="tab_group_delete">Tutup Grup Tab</string>
+    <string name="tab_group_move_to">Pindahkan ke Grup Tab</string>
+    <string name="tab_group_remove_from">Keluarkan dari Grup</string>
+    <string name="tab_group_tab_count">%1$d tab</string>
+    <string name="tab_group_empty_hint">Ketuk + untuk membuka tab di sini</string>
+
+    <!-- Filger Grabber -->
+    <string name="filger_grabber">Filger</string>
+    <string name="filger_not_connected">Belum terhubung</string>
+    <string name="filger_tab_grabber">Grabber</string>
+    <string name="filger_tab_queue">Antrean</string>
+    <string name="filger_tab_server">Server</string>
+    <string name="filger_default_mount">Mount Default</string>
+    <string name="filger_cookies">Cookie</string>
+    <string name="filger_send_page">Kirim Halaman</string>
+    <string name="filger_probe">Probe</string>
+    <string name="filger_probing">Memindai…</string>
+    <string name="filger_probe_failed">Probe gagal</string>
+    <string name="filger_probe_result">Hasil Probe</string>
+    <string name="filger_rescan">Pindai Ulang</string>
+    <string name="filger_browse">Pilih Folder</string>
+    <string name="filger_streams_header">STREAM TERDETEKSI · %1$d</string>
+    <string name="filger_empty_media">Putar video di halaman untuk mendeteksi stream, atau gunakan Kirim Halaman / Probe.</string>
+    <string name="filger_subtitles">Subtitle</string>
+    <string name="filger_qualities_more">%1$d kualitas ▼</string>
+    <string name="filger_qualities_hide">Tutup ▲</string>
+    <string name="filger_queue_loading">Memuat antrean…</string>
+    <string name="filger_queue_summary">%1$d tugas · %2$d aktif</string>
+    <string name="filger_queue_empty">Antrean Filger kosong</string>
+    <string name="filger_queue_not_connected">Server Filger belum terhubung</string>
+    <string name="filger_queue_load_failed">Gagal memuat antrean</string>
+    <string name="filger_open_ui">Buka Filger UI ↗</string>
+    <string name="filger_quick_connect">Quick-Connect</string>
+    <string name="filger_quick_connect_hint">filger-connect:… atau url|flg_…</string>
+    <string name="filger_quick_connect_invalid">Format Quick-Connect tidak valid</string>
+    <string name="filger_url_hint">Server URL (https://…)</string>
+    <string name="filger_token_hint">API Token (flg_…)</string>
+    <string name="filger_test_save">Uji &amp; Simpan Koneksi</string>
+    <string name="filger_connecting">Menghubungkan…</string>
+    <string name="filger_connected_as">Terhubung sebagai %1$s</string>
+    <string name="filger_connect_failed">Gagal terhubung: %1$s</string>
+    <string name="filger_fill_url_token">Isi Server URL dan API Token</string>
+    <string name="filger_connect_first">Hubungkan server Filger dulu</string>
+    <string name="filger_open_page_first">Buka halaman web terlebih dahulu</string>
+    <string name="filger_url_missing">URL server Filger belum diatur</string>
+    <string name="filger_auto_subs">Pasangkan subtitle otomatis</string>
+    <string name="filger_filter_segs">Filter segmen HLS/DASH</string>
+    <string name="filger_dir_select">✓ Pilih: %1$s</string>
+    <string name="filger_dir_up">.. (Naik ke %1$s)</string>
+    <string name="filger_dir_failed">Gagal memuat folder</string>
+    <string name="filger_sent">Terkirim ke Filger: %1$s</string>
+    <string name="filger_send_failed">Gagal kirim: %1$s</string>
+    <string name="filger_pause">Jeda</string>
+    <string name="filger_resume">Lanjut</string>
+    <string name="filger_retry">Ulangi</string>
+
+    <!-- Context Menus & Downloads -->
+    <string name="download_file_title">Unduh File</string>
+    <string name="download_local_device">Unduh Lokal (Perangkat)</string>
+    <string name="download_local_short">Unduh Lokal</string>
+    <string name="send_to_filger_server">Kirim ke Filger Server</string>
+    <string name="send_to_filger_short">Kirim ke Filger</string>
+    <string name="downloading_toast">Mengunduh…</string>
+    <string name="open_in_new_tab">Buka di Tab Baru</string>
+    <string name="open_in_private">Buka di Private</string>
+    <string name="external_app_title">Buka aplikasi eksternal?</string>
+    <string name="no_app_for_link">Tidak ada aplikasi untuk tautan ini</string>
+    <string name="no_app_for_file">Tidak ada aplikasi untuk membuka file ini</string>
+    <string name="site_permission_title">Izin Situs</string>
+    <string name="site_permission_msg">%1$s meminta izin akses perangkat.</string>
+    <string name="site_permission_this_site">Situs ini</string>
+    <string name="allow">Izinkan</string>
+    <string name="deny">Tolak</string>
+
+    <!-- Settings -->
+    <string name="settings_sec_network">JARINGAN · BEBAS BLOKIR</string>
+    <string name="settings_sec_privacy">PRIVASI &amp; KEAMANAN</string>
+    <string name="settings_sec_appearance">TAMPILAN &amp; NAVIGASI</string>
+    <string name="settings_doh_provider">Server DoH</string>
+    <string name="settings_doh_custom_hint">https://custom-doh.example/dns-query</string>
+    <string name="settings_proxy_host_hint">Host (127.0.0.1)</string>
+    <string name="settings_proxy_port_hint">Port</string>
+    <string name="settings_proxy_user_hint">Username (opsional)</string>
+    <string name="settings_proxy_pass_hint">Password (opsional)</string>
+    <string name="settings_save_test">Simpan &amp; Uji</string>
+    <string name="settings_testing">Menguji…</string>
+    <string name="settings_connected_ms">%1$d ms · Terhubung</string>
+    <string name="settings_strip_params">Hapus Parameter Pelacak (utm_*)</string>
+    <string name="settings_block_3p_cookies">Blokir Cookie Pihak Ketiga</string>
+    <string name="settings_anti_fp_webrtc">Anti-Fingerprinting &amp; WebRTC</string>
+    <string name="settings_lock_private">Kunci Private (Biometrik)</string>
+    <string name="settings_hide_recents">Sembunyikan di Recent Apps</string>
+    <string name="settings_clear_exit">Hapus Data Saat Keluar</string>
+    <string name="settings_search_engine">Mesin Pencari</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_oled_dark">OLED Gelap</string>
+    <string name="theme_alabaster_light">Alabaster Terang</string>
+    <string name="theme_system">Ikuti Sistem</string>
+    <string name="settings_language">Bahasa</string>
+    <string name="language_system">Bahasa Perangkat</string>
+    <string name="settings_auto_hide_capsule">Auto-Hide Kapsul Saat Scroll</string>
+    <string name="settings_force_dark_web">Force Dark Web</string>
+
+    <!-- Secondary List Screens -->
+    <string name="bookmarks_empty">Belum ada bookmark</string>
+    <string name="history_empty">Riwayat kosong</string>
+    <string name="history_clear_confirm">Hapus semua riwayat penjelajahan?</string>
+    <string name="downloads_empty">Belum ada unduhan</string>
+    <string name="filters_updated">Filter diperbarui (%1$d ok)</string>
+    <string name="filters_updated_with_fail">Filter diperbarui (%1$d ok, %2$d gagal)</string>
+    <string name="filters_add_title">Tambah Filter URL</string>
+    <string name="filters_name_hint">Nama daftar filter</string>
+    <string name="filters_url_hint">https://…/filter.txt</string>
+    <string name="filters_invalid_input">Masukkan nama dan URL valid</string>
+    <string name="filters_builtin">Bawaan offline</string>
+    <string name="filters_rule_count">%1$d aturan</string>
+    <string name="filters_not_downloaded">Belum diunduh</string>
+    <string name="filters_add_row">+ Tambah Daftar Filter (URL)</string>
+    <string name="filters_add_row_sub">Format AdBlock / EasyList / Hosts</string>
+    <string name="filters_element_prefix">Elemen: %1$s</string>
+    <string name="userscripts_add">+ Tambah</string>
+    <string name="userscripts_empty">Belum ada userscript</string>
+    <string name="userscripts_new_title">Userscript Baru</string>
+    <string name="userscripts_edit_title">Edit Userscript</string>
+    <string name="userscripts_code_empty">Kode skrip kosong</string>
+</resources>

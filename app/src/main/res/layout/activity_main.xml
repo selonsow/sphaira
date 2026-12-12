@@ -6,271 +6,333 @@
     android:layout_height="match_parent"
     android:background="@color/sph_bg">
 
-    <!-- Main Browser Column -->
+    <!-- Main Browser Shell: Vertical LinearLayout guarantees WebView sits STRICTLY ABOVE bottom dock (Zero content overlap!) -->
     <LinearLayout
         android:id="@+id/browserRoot"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Element Picker Top Bar (Visible only during Element Picker mode) -->
-        <LinearLayout
-            android:id="@+id/pickerBar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@color/sph_danger"
-            android:orientation="vertical"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="8dp"
-            android:visibility="gone">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/pick_element"
-                    android:textColor="#FFFFFF"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/btnPickerParent"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="6dp"
-                    android:background="#991B1B"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="6dp"
-                    android:text="@string/parent_up"
-                    android:textColor="#FFFFFF"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/btnPickerHide"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="6dp"
-                    android:background="#FFFFFF"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="6dp"
-                    android:text="@string/hide"
-                    android:textColor="#991B1B"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <ImageButton
-                    android:id="@+id/btnPickerCancel"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="@android:color/transparent"
-                    android:contentDescription="Batal"
-                    android:src="@drawable/ic_close"
-                    app:tint="#FFFFFF" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/tvPickerSelector"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:ellipsize="middle"
-                android:singleLine="true"
-                android:textColor="#FEE2E2"
-                android:textSize="11sp"
-                android:visibility="gone" />
-        </LinearLayout>
-
-        <!-- Content Stack: WebView Host + Home Speed Dial + Incognito Home -->
+        <!-- Viewport Frame (100% unobstructed above Safari Bottom Bar) -->
         <FrameLayout
-            android:id="@+id/contentHost"
+            android:id="@+id/contentFrame"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1">
 
-            <!-- WebView Container -->
+            <!-- Full-Bleed Content Stack -->
             <FrameLayout
-                android:id="@+id/webViewContainer"
+                android:id="@+id/contentHost"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent" />
+                android:layout_height="match_parent">
 
-            <!-- Minimalist Speed Dial Home (Via-style) -->
+            <!-- Pull-to-Refresh WebView Host (active strictly at scrollY == 0) -->
+            <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+                android:id="@+id/swipeRefreshWeb"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <FrameLayout
+                    android:id="@+id/webViewContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+            </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+            <!-- Authentic iPhone Safari Start Page (Favorites with Real Site Icons + Privacy Report) -->
             <ScrollView
                 android:id="@+id/homeView"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:background="@color/sph_bg"
-                android:fillViewport="true">
+                android:clipToPadding="false"
+                android:fillViewport="true"
+                android:overScrollMode="always">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_horizontal"
                     android:orientation="vertical"
-                    android:paddingHorizontal="24dp"
-                    android:paddingTop="56dp"
-                    android:paddingBottom="24dp">
+                    android:paddingHorizontal="18dp"
+                    android:paddingTop="32dp"
+                    android:paddingBottom="28dp">
 
-                    <ImageView
-                        android:layout_width="64dp"
-                        android:layout_height="64dp"
-                        android:contentDescription="@string/app_name"
-                        android:src="@drawable/ic_sphaira_brand" />
-
+                    <!-- Section 1: Favorites -->
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:text="@string/app_name"
+                        android:layout_marginStart="4dp"
+                        android:letterSpacing="-0.02"
+                        android:text="@string/safari_favorites"
                         android:textColor="@color/sph_text_primary"
-                        android:textSize="24sp"
+                        android:textSize="21sp"
                         android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvHomeStats"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:background="@drawable/bg_emerald_pill"
-                        android:paddingHorizontal="14dp"
-                        android:paddingVertical="6dp"
-                        android:text="0 diblokir"
-                        android:textColor="@color/sph_emerald"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:id="@+id/btnHomeSearch"
-                        android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:layout_marginTop="24dp"
-                        android:background="@drawable/bg_search_home"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingHorizontal="16dp">
-
-                        <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:contentDescription="Cari"
-                            android:src="@drawable/ic_search"
-                            app:tint="@color/sph_text_secondary" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
-                            android:text="@string/search_hint"
-                            android:textColor="@color/sph_text_secondary"
-                            android:textSize="13sp" />
-                    </LinearLayout>
 
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/rvSpeedDial"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="24dp"
+                        android:layout_marginTop="10dp"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
                         android:nestedScrollingEnabled="false" />
+
+                    <!-- Section 2: Privacy Report (Borderless iOS Safari Card) -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginTop="26dp"
+                        android:letterSpacing="-0.02"
+                        android:text="@string/safari_privacy_report"
+                        android:textColor="@color/sph_text_primary"
+                        android:textSize="21sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:id="@+id/homeStatusPill"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_card_inset"
+                        android:clickable="true"
+                        android:elevation="1dp"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="16dp"
+                        android:paddingVertical="16dp">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:contentDescription="@string/shields"
+                            android:src="@drawable/ic_shield"
+                            app:tint="@color/sph_ios_blue" />
+
+                        <TextView
+                            android:id="@+id/tvHomeStatsCount"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:letterSpacing="-0.02"
+                            android:text="0"
+                            android:textColor="@color/sph_text_primary"
+                            android:textSize="22sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvHomeStats"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="14dp"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:lineSpacingExtra="2dp"
+                            android:maxLines="2"
+                            android:textColor="@color/sph_text_secondary"
+                            android:textSize="13sp" />
+
+                        <ImageView
+                            android:layout_width="14dp"
+                            android:layout_height="14dp"
+                            android:layout_marginStart="8dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_ios_chevron_forward"
+                            app:tint="@color/sph_text_muted" />
+                    </LinearLayout>
                 </LinearLayout>
             </ScrollView>
 
-            <!-- Minimalist Incognito Home -->
-            <LinearLayout
+            <!-- Authentic iPhone Safari Private Browsing Start Page -->
+            <ScrollView
                 android:id="@+id/incognitoHomeView"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:background="@color/sph_incognito_bg"
-                android:gravity="center_horizontal"
-                android:orientation="vertical"
-                android:paddingHorizontal="24dp"
-                android:paddingTop="88dp"
+                android:clipToPadding="false"
+                android:fillViewport="true"
                 android:visibility="gone">
 
-                <FrameLayout
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
-                    android:background="@drawable/bg_btn_violet">
-
-                    <ImageView
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="@string/incognito"
-                        android:src="@drawable/ic_incognito"
-                        app:tint="#FFFFFF" />
-                </FrameLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/incognito"
-                    android:textColor="@color/sph_incognito_text"
-                    android:textSize="22sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:gravity="center"
-                    android:text="@string/incognito_sub"
-                    android:textColor="@color/sph_incognito_muted"
-                    android:textSize="13sp" />
-
                 <LinearLayout
-                    android:id="@+id/btnIncognitoSearch"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="28dp"
-                    android:background="@drawable/bg_incognito_pill"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="16dp">
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="20dp"
+                    android:paddingTop="38dp"
+                    android:paddingBottom="28dp">
 
-                    <ImageView
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:contentDescription="Cari"
-                        android:src="@drawable/ic_search"
-                        app:tint="@color/sph_incognito_muted" />
-
-                    <TextView
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:text="@string/incognito_search_hint"
-                        android:textColor="@color/sph_incognito_muted"
-                        android:textSize="13sp" />
+                        android:background="@drawable/bg_incognito_pill"
+                        android:orientation="vertical"
+                        android:padding="20dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:contentDescription="@string/incognito"
+                                android:src="@drawable/ic_incognito"
+                                app:tint="@color/sph_incognito_text" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="10dp"
+                                android:letterSpacing="-0.02"
+                                android:text="@string/private_mode_title"
+                                android:textColor="@color/sph_incognito_text"
+                                android:textSize="19sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:lineSpacingExtra="3dp"
+                            android:text="@string/incognito_sub"
+                            android:textColor="@color/sph_incognito_muted"
+                            android:textSize="13.5sp" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="0.5dp"
+                            android:layout_marginVertical="14dp"
+                            android:background="#22FFFFFF" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/private_guar_1"
+                            android:textColor="@color/sph_incognito_text"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/private_guar_2"
+                            android:textColor="@color/sph_incognito_text"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/private_guar_3"
+                            android:textColor="@color/sph_incognito_text"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/btnCloseAllPrivateHome"
+                        android:layout_width="wrap_content"
+                        android:layout_height="38dp"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="20dp"
+                        android:background="@drawable/bg_btn_outline"
+                        android:gravity="center"
+                        android:paddingHorizontal="20dp"
+                        android:text="@string/close_all_private"
+                        android:textColor="@color/sph_incognito_text"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
-            </LinearLayout>
+            </ScrollView>
         </FrameLayout>
 
-        <!-- Slim 2dp Loading Progress Bar -->
-        <ProgressBar
-            android:id="@+id/progressBar"
-            style="?android:attr/progressBarStyleHorizontal"
+        <!-- Floating Top Element Picker Bar (No LED dot — crisp SF icon) -->
+        <LinearLayout
+            android:id="@+id/pickerBar"
             android:layout_width="match_parent"
-            android:layout_height="2dp"
-            android:max="100"
-            android:progressTint="@color/sph_emerald"
-            android:visibility="gone" />
+            android:layout_height="48dp"
+            android:layout_gravity="top"
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_picker_bar"
+            android:elevation="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingEnd="8dp"
+            android:visibility="gone">
 
-        <!-- Find-in-Page Inline Bar -->
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_element_picker"
+                app:tint="@color/sph_ios_blue" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:text="@string/picker_short"
+                android:textColor="@color/sph_text_primary"
+                android:textSize="13.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnPickerParent"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_btn_outline"
+                android:gravity="center"
+                android:paddingHorizontal="12dp"
+                android:text="@string/parent_up"
+                android:textColor="@color/sph_text_primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnPickerHide"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_btn_inverted"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:text="@string/hide"
+                android:textColor="@color/sph_accent_on_solid"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/btnPickerCancel"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:background="@drawable/bg_ios_close_circle"
+                android:contentDescription="@string/cancel"
+                android:padding="7dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_close"
+                app:tint="@color/sph_text_secondary" />
+        </LinearLayout>
+
+        <!-- Floating Top Find-in-Page Safari Pill -->
         <LinearLayout
             android:id="@+id/findBar"
             android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:background="@color/sph_bar_bg"
+            android:layout_height="46dp"
+            android:layout_gravity="top"
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_picker_bar"
+            android:elevation="6dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="12dp"
+            android:paddingStart="14dp"
+            android:paddingEnd="8dp"
             android:visibility="gone">
 
             <EditText
@@ -279,13 +341,13 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:background="@android:color/transparent"
-                android:hint="Cari di halaman..."
+                android:hint="@string/find_in_page_hint"
                 android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:singleLine="true"
                 android:textColor="@color/sph_text_primary"
                 android:textColorHint="@color/sph_text_secondary"
-                android:textSize="13sp" />
+                android:textSize="14sp" />
 
             <TextView
                 android:id="@+id/tvFindMatches"
@@ -300,302 +362,632 @@
                 android:layout_width="34dp"
                 android:layout_height="34dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Sebelumnya"
+                android:contentDescription="@string/find_prev"
                 android:rotation="90"
-                android:src="@drawable/ic_arrow_back"
-                app:tint="@color/sph_text_primary" />
+                android:src="@drawable/ic_ios_chevron_back"
+                app:tint="@color/sph_ios_blue" />
 
             <ImageButton
                 android:id="@+id/btnFindNext"
                 android:layout_width="34dp"
                 android:layout_height="34dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Berikutnya"
+                android:contentDescription="@string/find_next"
                 android:rotation="-90"
-                android:src="@drawable/ic_arrow_back"
-                app:tint="@color/sph_text_primary" />
+                android:src="@drawable/ic_ios_chevron_back"
+                app:tint="@color/sph_ios_blue" />
 
             <ImageButton
                 android:id="@+id/btnFindClose"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Tutup"
+                android:contentDescription="@string/close"
                 android:src="@drawable/ic_close"
-                app:tint="@color/sph_text_primary" />
+                app:tint="@color/sph_text_secondary" />
         </LinearLayout>
 
-        <!-- Bottom Ergonomic Omnibox + Compact Nav Strip (Via-inspired) -->
-        <LinearLayout
-            android:id="@+id/bottomBar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@color/sph_bar_bg"
-            android:orientation="vertical"
-            android:paddingHorizontal="10dp"
-            android:paddingTop="8dp"
-            android:paddingBottom="10dp">
-
-            <!-- Row 1: Shield + URL Pill + Filger Grabber + Tabs + Menu -->
+            <!-- Floating Overlays Pinned Above Bottom Dock inside Viewport -->
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="42dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom"
+                android:orientation="vertical">
 
-                <!-- Shield Button + Counter Badge -->
-                <FrameLayout
-                    android:id="@+id/btnShield"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:id="@+id/ivShieldIcon"
-                        android:layout_width="21dp"
-                        android:layout_height="21dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="@string/shields"
-                        android:src="@drawable/ic_shield"
-                        app:tint="@color/sph_emerald" />
-
-                    <TextView
-                        android:id="@+id/tvShieldBadge"
-                        android:layout_width="wrap_content"
-                        android:layout_height="16dp"
-                        android:layout_gravity="top|end"
-                        android:background="@drawable/bg_badge_green"
-                        android:gravity="center"
-                        android:minWidth="16dp"
-                        android:paddingHorizontal="4dp"
-                        android:textColor="#FFFFFF"
-                        android:textSize="10sp"
-                        android:textStyle="bold"
-                        android:visibility="gone" />
-                </FrameLayout>
-
-                <!-- Omnibox URL Pill -->
+                <!-- Floating Element Picker Rule Preview -->
                 <LinearLayout
-                    android:id="@+id/omniboxPill"
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_marginHorizontal="6dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_pill"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="12dp">
-
-                    <ImageView
-                        android:id="@+id/ivLockIcon"
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
-                        android:layout_marginEnd="6dp"
-                        android:contentDescription="HTTPS"
-                        android:src="@drawable/ic_lock"
-                        android:visibility="gone"
-                        app:tint="@color/sph_emerald" />
+                    android:id="@+id/pickerRuleCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="14dp"
+                    android:layout_marginBottom="8dp"
+                    android:background="@drawable/bg_picker_bar"
+                    android:elevation="6dp"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="12dp"
+                    android:visibility="gone">
 
                     <TextView
-                        android:id="@+id/tvUrlDisplay"
-                        android:layout_width="0dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:ellipsize="end"
+                        android:letterSpacing="0.06"
+                        android:text="@string/picker_rule_header"
+                        android:textColor="@color/sph_text_muted"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvPickerSelector"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:ellipsize="middle"
                         android:singleLine="true"
-                        android:text="@string/search_hint"
-                        android:textColor="@color/sph_text_secondary"
-                        android:textSize="13sp" />
+                        android:textColor="@color/sph_text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- Filger Media Grabber Button + Media Count Badge -->
-                <FrameLayout
-                    android:id="@+id/btnFilger"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                <!-- Contextual Floating Filger Chip -->
+                <LinearLayout
+                    android:id="@+id/btnFilgerChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:layout_gravity="end"
+                    android:layout_marginEnd="14dp"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_btn_inverted"
                     android:clickable="true"
-                    android:focusable="true">
+                    android:elevation="4dp"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="14dp"
+                    android:visibility="gone">
 
                     <ImageView
-                        android:id="@+id/ivFilgerIcon"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:layout_gravity="center"
+                        android:layout_width="15dp"
+                        android:layout_height="15dp"
                         android:contentDescription="@string/filger_grabber"
                         android:src="@drawable/ic_filger_grab"
-                        app:tint="@color/sph_text_secondary" />
+                        app:tint="@color/sph_accent_on_solid" />
 
                     <TextView
-                        android:id="@+id/tvFilgerBadge"
+                        android:id="@+id/tvFilgerChipCount"
                         android:layout_width="wrap_content"
-                        android:layout_height="16dp"
-                        android:layout_gravity="top|end"
-                        android:background="@drawable/bg_badge_blue"
-                        android:gravity="center"
-                        android:minWidth="16dp"
-                        android:paddingHorizontal="4dp"
-                        android:textColor="#FFFFFF"
-                        android:textSize="10sp"
-                        android:textStyle="bold"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:textColor="@color/sph_accent_on_solid"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- AUTHENTIC iPHONE SAFARI BOTTOM DOCK (Strictly below WebView — Zero Content Overlap!) -->
+        <LinearLayout
+            android:id="@+id/safariBottomBarContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/sph_safari_bar_bg"
+            android:orientation="vertical">
+
+            <!-- Razor-thin iOS Top Hairline -->
+            <View
+                android:id="@+id/safariBarHairline"
+                android:layout_width="match_parent"
+                android:layout_height="0.5dp"
+                android:background="@color/sph_hairline" />
+
+            <!-- Scroll-Collapsed Slim Safari Domain Strip -->
+            <LinearLayout
+                android:id="@+id/compactCapsule"
+                android:layout_width="match_parent"
+                android:layout_height="30dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingHorizontal="20dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/ivCompactLock"
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
+                    android:layout_marginEnd="5dp"
+                    android:contentDescription="HTTPS"
+                    android:src="@drawable/ic_lock"
+                    app:tint="@color/sph_text_secondary" />
+
+                <TextView
+                    android:id="@+id/tvCompactUrl"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxWidth="240dp"
+                    android:singleLine="true"
+                    android:textColor="@color/sph_text_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Expanded Safari Bar (Circular Favicon Tab Group Strip + Address Bar + 5-Icon Toolbar) -->
+            <LinearLayout
+                android:id="@+id/safariExpandedChrome"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="4dp">
+
+                <!-- Sleek Circular-Favicon Tab Group Strip: [ ^ ]  ( ◯×  ◯  ◯ )  [ + ] -->
+                <LinearLayout
+                    android:id="@+id/tabGroupStrip"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="10dp">
+
+                        <!-- Left: Upward Chevron (^) to Pop Open Floating Tab Group Modal -->
+                        <ImageButton
+                            android:id="@+id/btnGroupExpand"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/tab_groups"
+                            android:padding="10dp"
+                            android:rotation="180"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/ic_ios_chevron_down"
+                            app:tint="@color/sph_text_primary" />
+
+                        <!-- Center: Scrollable Circular Favicon Bubbles -->
+                        <HorizontalScrollView
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginHorizontal="6dp"
+                            android:layout_weight="1"
+                            android:clipChildren="false"
+                            android:clipToPadding="false"
+                            android:scrollbars="none">
+
+                            <LinearLayout
+                                android:id="@+id/tabGroupChipsRow"
+                                android:layout_width="wrap_content"
+                                android:layout_height="match_parent"
+                                android:clipChildren="false"
+                                android:clipToPadding="false"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal" />
+                        </HorizontalScrollView>
+
+                        <!-- Right: Circular Outlined (+) New Tab in Group -->
+                        <ImageButton
+                            android:id="@+id/btnGroupAddTab"
+                            android:layout_width="30dp"
+                            android:layout_height="30dp"
+                            android:layout_marginEnd="4dp"
+                            android:background="@drawable/bg_group_circle_plus"
+                            android:contentDescription="@string/new_tab"
+                            android:padding="7dp"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/ic_plus"
+                            app:tint="@color/sph_text_primary" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="0.5dp"
+                        android:background="@color/sph_hairline" />
+                </LinearLayout>
+
+                <!-- Row 1: Full-Width iPhone Safari Floating Address Bar -->
+                <FrameLayout
+                    android:id="@+id/floatingCapsule"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginHorizontal="14dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_safari_address_bar"
+                    android:elevation="2dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="6dp">
+
+                        <ImageButton
+                            android:id="@+id/btnShield"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/shields"
+                            android:padding="8dp"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/ic_shield"
+                            app:tint="@color/sph_text_secondary" />
+
+                        <LinearLayout
+                            android:id="@+id/omniboxPill"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="4dp">
+
+                            <ImageView
+                                android:id="@+id/ivLockIcon"
+                                android:layout_width="11dp"
+                                android:layout_height="11dp"
+                                android:layout_marginEnd="5dp"
+                                android:contentDescription="HTTPS"
+                                android:src="@drawable/ic_lock"
+                                android:visibility="gone"
+                                app:tint="@color/sph_text_secondary" />
+
+                            <TextView
+                                android:id="@+id/tvUrlDisplay"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:singleLine="true"
+                                android:text="@string/search_hint"
+                                android:textColor="@color/sph_text_primary"
+                                android:textSize="15sp" />
+                        </LinearLayout>
+
+                        <ImageButton
+                            android:id="@+id/btnPillReload"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/reload"
+                            android:padding="8dp"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/ic_refresh"
+                            app:tint="@color/sph_text_primary" />
+                    </LinearLayout>
+
+                    <ProgressBar
+                        android:id="@+id/progressBar"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="2dp"
+                        android:layout_gravity="bottom"
+                        android:layout_marginHorizontal="10dp"
+                        android:max="100"
+                        android:progressTint="@color/sph_ios_blue"
                         android:visibility="gone" />
                 </FrameLayout>
 
-                <!-- Tab Switcher Count Box -->
-                <FrameLayout
-                    android:id="@+id/btnTabs"
-                    android:layout_width="38dp"
-                    android:layout_height="40dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:clickable="true"
-                    android:focusable="true">
+                <!-- Row 2: Iconic 5-Icon iPhone Safari Bottom Toolbar (‹  ›  ↑  📖  ⧉) -->
+                <LinearLayout
+                    android:id="@+id/safariToolbarRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="6dp">
 
-                    <TextView
-                        android:id="@+id/tvTabCount"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
-                        android:layout_gravity="center"
-                        android:background="@drawable/bg_tab_box"
-                        android:gravity="center"
-                        android:text="1"
-                        android:textColor="@color/sph_text_primary"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-                </FrameLayout>
+                    <ImageButton
+                        android:id="@+id/btnNavBack"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/back"
+                        android:padding="11dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_ios_chevron_back"
+                        app:tint="@color/sph_ios_blue" />
 
-                <!-- Menu Button -->
-                <ImageButton
-                    android:id="@+id/btnMenu"
-                    android:layout_width="34dp"
-                    android:layout_height="40dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Menu"
-                    android:src="@drawable/ic_menu_more"
-                    app:tint="@color/sph_text_primary" />
-            </LinearLayout>
+                    <ImageButton
+                        android:id="@+id/btnNavForward"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/forward"
+                        android:padding="11dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_ios_chevron_forward"
+                        app:tint="@color/sph_ios_blue" />
 
-            <!-- Row 2: Compact Via Nav Strip -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="34dp"
-                android:layout_marginTop="4dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                    <ImageButton
+                        android:id="@+id/btnNavShare"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/menu"
+                        android:padding="11dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_ios_share"
+                        app:tint="@color/sph_ios_blue" />
 
-                <ImageButton
-                    android:id="@+id/btnNavBack"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Kembali"
-                    android:padding="7dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/ic_arrow_back"
-                    app:tint="@color/sph_text_secondary" />
+                    <ImageButton
+                        android:id="@+id/btnNavBookmarks"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/bookmarks"
+                        android:padding="11dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_ios_book"
+                        app:tint="@color/sph_ios_blue" />
 
-                <ImageButton
-                    android:id="@+id/btnNavForward"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Maju"
-                    android:padding="7dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/ic_arrow_forward"
-                    app:tint="@color/sph_text_secondary" />
-
-                <ImageButton
-                    android:id="@+id/btnNavHome"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Home"
-                    android:padding="7dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/ic_home"
-                    app:tint="@color/sph_text_primary" />
-
-                <ImageButton
-                    android:id="@+id/btnNavReload"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Muat Ulang"
-                    android:padding="7dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/ic_refresh"
-                    app:tint="@color/sph_text_secondary" />
-
-                <ImageButton
-                    android:id="@+id/btnNavSettings"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/settings"
-                    android:padding="7dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/ic_settings"
-                    app:tint="@color/sph_text_secondary" />
+                    <ImageButton
+                        android:id="@+id/btnNavTabs"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/safari_tabs"
+                        android:padding="11dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_ios_tabs"
+                        app:tint="@color/sph_ios_blue" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Omnibox Edit Overlay -->
+    <!-- Authentic iPhone Safari Focused Address & Suggestions Overlay -->
     <LinearLayout
         android:id="@+id/omniboxOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@color/sph_bg"
+        android:clickable="true"
+        android:focusable="true"
         android:orientation="vertical"
-        android:padding="16dp"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="10dp"
         android:visibility="gone">
 
+        <!-- Current Page Quick Actions Card (Borderless iOS Card) -->
         <LinearLayout
+            android:id="@+id/omniboxCurrentPageCard"
             android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:background="@drawable/bg_pill"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="12dp">
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
+            android:background="@drawable/bg_card_inset"
+            android:orientation="vertical"
+            android:padding="14dp"
+            android:visibility="gone">
 
-            <EditText
-                android:id="@+id/etOmniboxInput"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="@android:color/transparent"
-                android:hint="@string/search_hint"
-                android:imeOptions="actionGo"
-                android:inputType="textUri"
-                android:selectAllOnFocus="true"
+            <TextView
+                android:id="@+id/tvOmniboxCurrentTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
                 android:singleLine="true"
                 android:textColor="@color/sph_text_primary"
-                android:textColorHint="@color/sph_text_secondary"
-                android:textSize="14sp" />
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
-            <ImageButton
-                android:id="@+id/btnOmniboxClear"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Hapus"
-                android:src="@drawable/ic_close"
-                app:tint="@color/sph_text_secondary" />
+            <TextView
+                android:id="@+id/tvOmniboxCurrentUrl"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="@color/sph_text_muted"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btnOmniboxCopy"
+                    android:layout_width="0dp"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_btn_outline"
+                    android:gravity="center"
+                    android:text="@string/copy"
+                    android:textColor="@color/sph_ios_blue"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnOmniboxShare"
+                    android:layout_width="0dp"
+                    android:layout_height="34dp"
+                    android:layout_marginHorizontal="3dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_btn_outline"
+                    android:gravity="center"
+                    android:text="@string/share"
+                    android:textColor="@color/sph_ios_blue"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnOmniboxEdit"
+                    android:layout_width="0dp"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_btn_outline"
+                    android:gravity="center"
+                    android:text="@string/edit_url"
+                    android:textColor="@color/sph_ios_blue"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvOmniboxSuggestionsLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginBottom="8dp"
+            android:letterSpacing="0.06"
+            android:text="@string/omnibox_local_header"
+            android:textColor="@color/sph_text_muted"
+            android:textSize="11sp"
+            android:textStyle="bold" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvSuggestions"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="12dp"
             android:layout_weight="1" />
+
+        <!-- Quick Engine Chips -->
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:layout_marginBottom="10dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/omniboxEngineChips"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/chipEngineDdg"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_btn_outline"
+                    android:gravity="center"
+                    android:paddingHorizontal="14dp"
+                    android:text="DuckDuckGo"
+                    android:textColor="@color/sph_text_primary"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/chipEngineBrave"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_btn_outline"
+                    android:gravity="center"
+                    android:paddingHorizontal="14dp"
+                    android:text="Brave"
+                    android:textColor="@color/sph_text_primary"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/chipEngineGithub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_btn_outline"
+                    android:gravity="center"
+                    android:paddingHorizontal="14dp"
+                    android:text="GitHub"
+                    android:textColor="@color/sph_text_primary"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/chipEngineYoutube"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:background="@drawable/bg_btn_outline"
+                    android:gravity="center"
+                    android:paddingHorizontal="14dp"
+                    android:text="YouTube"
+                    android:textColor="@color/sph_text_primary"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <!-- Focused Bottom iPhone Safari Input Row + iOS Blue Cancel -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_pill"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="8dp">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:contentDescription="@string/search"
+                    android:src="@drawable/ic_search"
+                    app:tint="@color/sph_text_secondary" />
+
+                <EditText
+                    android:id="@+id/etOmniboxInput"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:background="@android:color/transparent"
+                    android:hint="@string/search_hint"
+                    android:imeOptions="actionGo"
+                    android:inputType="textUri"
+                    android:selectAllOnFocus="true"
+                    android:singleLine="true"
+                    android:textColor="@color/sph_text_primary"
+                    android:textColorHint="@color/sph_text_secondary"
+                    android:textSize="15sp" />
+
+                <ImageButton
+                    android:id="@+id/btnOmniboxClear"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:background="@drawable/bg_ios_close_circle"
+                    android:contentDescription="@string/close"
+                    android:padding="6dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_close"
+                    app:tint="@color/sph_text_secondary" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnOmniboxCancel"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_marginStart="10dp"
+                android:gravity="center"
+                android:paddingHorizontal="4dp"
+                android:text="@string/cancel"
+                android:textColor="@color/sph_ios_blue"
+                android:textSize="15.5sp" />
+        </LinearLayout>
     </LinearLayout>
 
     <!-- Fullscreen Video Container -->
@@ -606,85 +998,94 @@
         android:background="#000000"
         android:visibility="gone" />
 
-    <!-- Minimalist Incognito Lock Screen Overlay -->
-    <LinearLayout
+    <!-- Solid Opaque Safari Private Lock Screen Overlay (Zero Content Bleed) -->
+    <FrameLayout
         android:id="@+id/incognitoLockOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#EE0D0A14"
+        android:background="#000000"
         android:clickable="true"
         android:focusable="true"
-        android:gravity="center"
-        android:orientation="vertical"
         android:padding="28dp"
         android:visibility="gone">
 
-        <FrameLayout
-            android:layout_width="72dp"
-            android:layout_height="72dp"
-            android:background="@drawable/bg_btn_violet">
-
-            <ImageView
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_gravity="center"
-                android:contentDescription="Terkunci"
-                android:src="@drawable/ic_lock"
-                app:tint="#FFFFFF" />
-        </FrameLayout>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="@string/incognito_locked"
-            android:textColor="@color/sph_incognito_text"
-            android:textSize="22sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvLockedTabCount"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="1 tab privat"
-            android:textColor="@color/sph_incognito_muted"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/btnUnlockIncognito"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="36dp"
-            android:background="@drawable/bg_btn_violet"
-            android:gravity="center"
-            android:text="@string/unlock"
-            android:textColor="#FFFFFF"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_lock_card"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="24dp"
+            android:paddingTop="32dp"
+            android:paddingBottom="22dp">
 
-        <TextView
-            android:id="@+id/btnWipeIncognito"
-            android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_btn_danger_soft"
-            android:gravity="center"
-            android:text="@string/close_all_tabs"
-            android:textColor="#F87171"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            <FrameLayout
+                android:layout_width="58dp"
+                android:layout_height="58dp"
+                android:background="@drawable/bg_ios_close_circle">
 
-        <TextView
-            android:id="@+id/btnBackToRegular"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:layout_marginTop="10dp"
-            android:gravity="center"
-            android:paddingHorizontal="16dp"
-            android:text="@string/regular_tabs"
-            android:textColor="@color/sph_incognito_muted"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-    </LinearLayout>
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@string/incognito_locked"
+                    android:src="@drawable/ic_lock"
+                    app:tint="#FFFFFF" />
+            </FrameLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:letterSpacing="-0.02"
+                android:text="@string/incognito_locked"
+                android:textColor="#FFFFFF"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvLockedTabCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="#98989F"
+                android:textSize="13.5sp" />
+
+            <TextView
+                android:id="@+id/btnUnlockIncognito"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="24dp"
+                android:background="@drawable/bg_btn_inverted"
+                android:gravity="center"
+                android:text="@string/unlock"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnBackToRegular"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_btn_outline"
+                android:gravity="center"
+                android:text="@string/regular_tabs"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnWipeIncognito"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:text="@string/close_all_tabs"
+                android:textColor="@color/sph_status_danger"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </FrameLayout>
 </FrameLayout>

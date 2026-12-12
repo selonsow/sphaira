@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="34dp"
+    android:height="34dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Classic Wikipedia double-V serif emblem -->
+    <path
+        android:fillColor="@color/sph_text_primary"
+        android:pathData="M6.5,13 L13.5,13 L13.5,14.6 L11.5,15 L17.6,31.2 L21.7,21.5 L18.6,15 L16.7,14.6 L16.7,13 L23.8,13 L23.8,14.6 L21.8,15 L23.6,19.1 L25.6,15 L23.9,14.6 L23.9,13 L30.2,13 L30.2,14.6 L28.3,15 L24.6,21.8 L29.2,31.2 L35.2,15 L33.1,14.6 L33.1,13 L41.5,13 L41.5,14.6 L39.2,15 L29.6,37 L28.2,37 L23.4,26.8 L18.4,37 L17,37 L8.6,15 L6.5,14.6 Z" />
+</vector>

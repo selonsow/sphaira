@@ -1,18 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- OLED Dark Theme (Default) -->
-    <color name="sph_bg">#09090B</color>
-    <color name="sph_surface">#141418</color>
-    <color name="sph_surface_elevated">#1C1C22</color>
-    <color name="sph_border">#27272A</color>
-    <color name="sph_text_primary">#F4F4F5</color>
-    <color name="sph_text_secondary">#A1A1AA</color>
-    <color name="sph_bar_bg">#0F0F13</color>
+    <!-- Authentic iPhone Safari Dark Palette (Borderless Layered Luminance) -->
+    <color name="sph_bg">#000000</color>
+    <color name="sph_surface">#1C1C1E</color>
+    <color name="sph_surface_elevated">#2C2C2E</color>
+    <color name="sph_surface_subtle">#3A3A3C</color>
+    <color name="sph_border">#24FFFFFF</color>
+    <color name="sph_hairline">#22FFFFFF</color>
+    <color name="sph_border_glass">#22FFFFFF</color>
+    <color name="sph_glass_outer_stroke">#1AFFFFFF</color>
+    <color name="sph_text_primary">#FFFFFF</color>
+    <color name="sph_text_secondary">#AEAEB2</color>
+    <color name="sph_text_muted">#8E8E93</color>
+    <color name="sph_bar_bg">#F0161618</color>
 
-    <color name="sph_emerald">#34D399</color>
-    <color name="sph_emerald_cta">#047857</color>
-    <color name="sph_emerald_soft">#0B1A15</color>
-    <color name="sph_emerald_border">#065F46</color>
-    <color name="sph_filger_blue">#2563EB</color>
-    <color name="sph_filger_soft">#0F172A</color>
+    <!-- Authentic iPhone Safari Chrome Surfaces (Dark) -->
+    <color name="sph_safari_bar_bg">#F0141416</color>
+    <color name="sph_safari_bar_private_bg">#F21C1C1E</color>
+    <color name="sph_safari_address_bg">#2C2C2E</color>
+    <color name="sph_safari_address_private_bg">#3A3A3C</color>
+    <color name="sph_safari_input_fill">#38767680</color>
+    <color name="sph_sheet_bg">#1C1C1E</color>
+    <color name="sph_sheet_group_bg">#2C2C2E</color>
+    <color name="sph_dialog_bg">#FA252528</color>
+    <color name="sph_segmented_track">#38767680</color>
+    <color name="sph_segmented_thumb">#636366</color>
+    <color name="sph_switch_off_track">#39393D</color>
+    <color name="sph_close_circle_bg">#38767680</color>
+    <color name="sph_ripple">#22FFFFFF</color>
+
+    <!-- Glass Alias Tokens -->
+    <color name="sph_glass_top">#E82C2C2E</color>
+    <color name="sph_glass_mid">#E01C1C1E</color>
+    <color name="sph_glass_bot">#E8242426</color>
+    <color name="sph_glass_sheet_bg">#1C1C1E</color>
+
+    <!-- Native iOS Safari Blue & System Colors (Dark) -->
+    <color name="sph_accent_solid">#0A84FF</color>
+    <color name="sph_accent_on_solid">#FFFFFF</color>
+    <color name="sph_ios_blue">#0A84FF</color>
+    <color name="sph_ios_blue_soft">#260A84FF</color>
+    <color name="sph_ios_green">#30D158</color>
+
+    <color name="sph_status_ok">#30D158</color>
+    <color name="sph_status_warn">#FF9F0A</color>
+    <color name="sph_status_danger">#FF453A</color>
+    <color name="sph_status_danger_soft">#29FF453A</color>
+
+    <!-- Legacy Aliases -->
+    <color name="sph_emerald">#30D158</color>
+    <color name="sph_emerald_cta">#0A84FF</color>
+    <color name="sph_emerald_soft">#240A84FF</color>
+    <color name="sph_emerald_border">#3D0A84FF</color>
+    <color name="sph_filger_blue">#0A84FF</color>
+    <color name="sph_filger_soft">#240A84FF</color>
+    <color name="sph_danger">#FF453A</color>
+    <color name="sph_danger_soft">#29FF453A</color>
+    <color name="sph_warning">#FF9F0A</color>
 </resources>

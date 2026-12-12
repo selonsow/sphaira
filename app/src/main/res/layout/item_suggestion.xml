@@ -2,19 +2,21 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="50dp"
-    android:background="?attr/selectableItemBackground"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="6dp"
+    android:background="@drawable/bg_card_inset"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingHorizontal="6dp">
+    android:paddingHorizontal="14dp"
+    android:paddingVertical="11dp">
 
     <ImageView
         android:id="@+id/ivSugIcon"
-        android:layout_width="18dp"
-        android:layout_height="18dp"
+        android:layout_width="17dp"
+        android:layout_height="17dp"
         android:contentDescription="@null"
         android:src="@drawable/ic_history"
-        app:tint="@color/sph_text_secondary" />
+        app:tint="@color/sph_ios_blue" />
 
     <LinearLayout
         android:layout_width="0dp"
@@ -30,15 +32,25 @@
             android:ellipsize="end"
             android:singleLine="true"
             android:textColor="@color/sph_text_primary"
-            android:textSize="13sp" />
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvSugUrl"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:singleLine="true"
-            android:textColor="@color/sph_text_secondary"
-            android:textSize="11sp" />
+            android:textColor="@color/sph_text_muted"
+            android:textSize="12sp" />
     </LinearLayout>
+
+    <ImageView
+        android:layout_width="13dp"
+        android:layout_height="13dp"
+        android:layout_marginStart="8dp"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_ios_chevron_forward"
+        app:tint="@color/sph_text_muted" />
 </LinearLayout>

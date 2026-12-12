@@ -4,14 +4,13 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
-import android.widget.LinearLayout
+import android.text.InputType
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.sphaira.browser.R
 import com.sphaira.browser.SphairaApp
 import com.sphaira.browser.data.CustomCosmeticRule
 import com.sphaira.browser.data.FilterSubscription
@@ -40,10 +39,10 @@ class FilterListsActivity : AppCompatActivity() {
         setContentView(binding.root)
         WindowInsetsHelper.applyStandardSystemInsets(this, binding.root)
 
-        binding.tvListTitle.text = "Daftar Filter"
+        binding.tvListTitle.text = getString(R.string.filter_lists)
         binding.btnListBack.setOnClickListener { finish() }
         binding.btnListAction.visibility = View.VISIBLE
-        binding.btnListAction.text = "Update"
+        binding.btnListAction.text = getString(R.string.update)
         binding.btnListAction.setOnClickListener { updateAllFilters() }
 
         adapter = FilterAdapter(
@@ -93,37 +92,37 @@ class FilterListsActivity : AppCompatActivity() {
     }
 
     private fun updateAllFilters() {
-        binding.btnListAction.text = "Updating..."
+        binding.btnListAction.text = getString(R.string.updating)
         binding.btnListAction.isEnabled = false
         lifecycleScope.launch {
             val (ok, fail) = app.filterUpdater.updateAllEnabled()
-            binding.btnListAction.text = "Update"
+            binding.btnListAction.text = getString(R.string.update)
             binding.btnListAction.isEnabled = true
-            Toast.makeText(
-                this@FilterListsActivity,
-                "Filter diperbarui ($ok ok${if (fail > 0) ", $fail gagal" else ""})",
-                Toast.LENGTH_SHORT,
-            ).show()
+            val msg = if (fail > 0) {
+                getString(R.string.filters_updated_with_fail, ok, fail)
+            } else {
+                getString(R.string.filters_updated, ok)
+            }
+            Toast.makeText(this@FilterListsActivity, msg, Toast.LENGTH_SHORT).show()
             loadData()
         }
     }
 
     private fun showAddFilterDialog() {
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 8)
-        }
-        val etName = EditText(this).apply { hint = "Nama daftar filter" }
-        val etUrl = EditText(this).apply { hint = "https://.../filter.txt" }
-        box.addView(etName)
-        box.addView(etUrl)
-
-        AlertDialog.Builder(this)
-            .setTitle("Tambah Filter URL")
-            .setView(box)
-            .setPositiveButton("Simpan") { _, _ ->
-                val name = etName.text?.toString()?.trim().orEmpty()
-                val url = etUrl.text?.toString()?.trim().orEmpty()
+        SphairaDialog.showInputs(
+            context = this,
+            title = getString(R.string.filters_add_title),
+            fields = listOf(
+                SphairaDialog.InputField(hint = getString(R.string.filters_name_hint)),
+                SphairaDialog.InputField(
+                    hint = getString(R.string.filters_url_hint),
+                    inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI,
+                ),
+            ),
+            positiveLabel = getString(R.string.save),
+            onSubmit = { values ->
+                val name = values.getOrNull(0)?.trim().orEmpty()
+                val url = values.getOrNull(1)?.trim().orEmpty()
                 if (name.isNotBlank() && url.startsWith("http")) {
                     lifecycleScope.launch {
                         app.repository.addCustomFilterSubscription(name, url)
@@ -131,11 +130,10 @@ class FilterListsActivity : AppCompatActivity() {
                         updateAllFilters()
                     }
                 } else {
-                    Toast.makeText(this, "Masukkan nama dan URL valid", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.filters_invalid_input), Toast.LENGTH_SHORT).show()
                 }
-            }
-            .setNegativeButton("Batal", null)
-            .show()
+            },
+        )
     }
 
     private class FilterAdapter(
@@ -160,18 +158,17 @@ class FilterListsActivity : AppCompatActivity() {
         override fun getItemCount(): Int = rows.size
 
         override fun onBindViewHolder(holder: VH, position: Int) {
+            val ctx = holder.b.root.context
             holder.b.swRowToggle.setOnCheckedChangeListener(null)
             holder.b.pbRowProgress.visibility = View.GONE
             when (val row = rows[position]) {
                 is Row.Sub -> {
                     val sub = row.item
                     holder.b.tvRowTitle.text = sub.name
-                    val meta = if (sub.builtIn) {
-                        "Bawaan offline"
-                    } else if (sub.ruleCount > 0) {
-                        "${sub.ruleCount} aturan"
-                    } else {
-                        "Belum diunduh"
+                    val meta = when {
+                        sub.builtIn -> ctx.getString(R.string.filters_builtin)
+                        sub.ruleCount > 0 -> ctx.getString(R.string.filters_rule_count, sub.ruleCount)
+                        else -> ctx.getString(R.string.filters_not_downloaded)
                     }
                     holder.b.tvRowSubtitle.text = meta
                     holder.b.swRowToggle.visibility = View.VISIBLE
@@ -184,15 +181,15 @@ class FilterListsActivity : AppCompatActivity() {
                     holder.b.root.setOnClickListener(null)
                 }
                 is Row.AddFilterButton -> {
-                    holder.b.tvRowTitle.text = "+ Tambah Daftar Filter (URL)"
-                    holder.b.tvRowSubtitle.text = "Format AdBlock / EasyList / Hosts"
+                    holder.b.tvRowTitle.text = ctx.getString(R.string.filters_add_row)
+                    holder.b.tvRowSubtitle.text = ctx.getString(R.string.filters_add_row_sub)
                     holder.b.swRowToggle.visibility = View.GONE
                     holder.b.btnRowDelete.visibility = View.GONE
                     holder.b.root.setOnClickListener { onAddCustomFilter() }
                 }
                 is Row.CustomRule -> {
                     val rule = row.item
-                    holder.b.tvRowTitle.text = "Elemen: ${rule.host}"
+                    holder.b.tvRowTitle.text = ctx.getString(R.string.filters_element_prefix, rule.host)
                     holder.b.tvRowSubtitle.text = rule.selector
                     holder.b.swRowToggle.visibility = View.GONE
                     holder.b.btnRowDelete.visibility = View.VISIBLE

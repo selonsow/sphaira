@@ -2,14 +2,17 @@ package com.sphaira.browser.browser
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.Color
+import android.content.MutableContextWrapper
 import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.webkit.WebView
+import androidx.core.content.ContextCompat
 import androidx.webkit.ProfileStore
+import androidx.webkit.UserAgentMetadata
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.sphaira.browser.R
 import com.sphaira.browser.data.BrowserRepository
 import com.sphaira.browser.data.PrefsManager
 import com.sphaira.browser.data.PrivacyCleaner
@@ -19,7 +22,21 @@ import org.json.JSONObject
 
 object SphairaWebViewFactory {
     private const val DESKTOP_UA =
-        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36"
+
+    @Volatile
+    private var defaultMobileUaMetadata: UserAgentMetadata? = null
+
+    private fun buildDesktopUaMetadata(): UserAgentMetadata =
+        UserAgentMetadata.Builder()
+            .setMobile(false)
+            .setPlatform("Windows")
+            .setPlatformVersion("15.0.0")
+            .setArchitecture("x86")
+            .setBitness(64)
+            .setModel("")
+            .setWow64(false)
+            .build()
 
     @SuppressLint("SetJavaScriptEnabled")
     fun createWebView(
@@ -32,8 +49,8 @@ object SphairaWebViewFactory {
         onShieldBlocked: (BrowserTab) -> Unit,
         onPickerSelected: (host: String, selector: String) -> Unit,
     ): WebView {
-        val wv = WebView(context)
-        wv.setBackgroundColor(Color.parseColor("#09090B"))
+        val wv = WebView(MutableContextWrapper(context))
+        wv.setBackgroundColor(ContextCompat.getColor(context, R.color.sph_surface))
 
         // True Incognito isolation via AndroidX WebKit Multi-Profile API when supported
         if (tab.isIncognito && WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
@@ -75,6 +92,21 @@ object SphairaWebViewFactory {
             WebSettings.LOAD_DEFAULT
         }
         s.userAgentString = if (tab.desktopMode) DESKTOP_UA else WebSettings.getDefaultUserAgent(wv.context)
+        wv.setInitialScale(0)
+
+        // Real Desktop Client Hints (Sec-CH-UA-Mobile: ?0, Sec-CH-UA-Platform: "Windows")
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
+            runCatching {
+                if (defaultMobileUaMetadata == null) {
+                    defaultMobileUaMetadata = WebSettingsCompat.getUserAgentMetadata(s)
+                }
+                if (tab.desktopMode) {
+                    WebSettingsCompat.setUserAgentMetadata(s, buildDesktopUaMetadata())
+                } else {
+                    defaultMobileUaMetadata?.let { WebSettingsCompat.setUserAgentMetadata(s, it) }
+                }
+            }
+        }
 
         // Third-party cookie guard
         runCatching {
@@ -176,6 +208,9 @@ object SphairaWebViewFactory {
             val snifferJs = runCatching {
                 context.assets.open("js/media_sniffer.js").bufferedReader().use { it.readText() }
             }.getOrDefault("")
+            val desktopJs = runCatching {
+                context.assets.open("js/desktop_mode.js").bufferedReader().use { it.readText() }
+            }.getOrDefault("")
 
             val combinedShield = buildString {
                 append(shieldCfg).append('\n')
@@ -187,6 +222,9 @@ object SphairaWebViewFactory {
             }
             if (snifferJs.isNotBlank()) {
                 runCatching { WebViewCompat.addDocumentStartJavaScript(wv, snifferJs, setOf("*")) }
+            }
+            if (desktopJs.isNotBlank()) {
+                runCatching { WebViewCompat.addDocumentStartJavaScript(wv, desktopJs, setOf("*")) }
             }
         }
     }

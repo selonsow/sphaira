@@ -6,23 +6,31 @@
     android:orientation="vertical"
     android:paddingVertical="8dp">
 
-    <TextView
-        android:id="@+id/tvDialBadge"
-        android:layout_width="52dp"
-        android:layout_height="52dp"
-        android:gravity="center"
-        android:textColor="#FFFFFF"
-        android:textSize="17sp"
-        android:textStyle="bold" />
+    <FrameLayout
+        android:id="@+id/favTileBox"
+        android:layout_width="60dp"
+        android:layout_height="60dp"
+        android:background="@drawable/bg_fav_tile"
+        android:elevation="2dp">
+
+        <ImageView
+            android:id="@+id/ivDialIcon"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="center"
+            android:contentDescription="@null"
+            android:scaleType="centerInside" />
+    </FrameLayout>
 
     <TextView
         android:id="@+id/tvDialTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="7dp"
         android:ellipsize="end"
         android:gravity="center"
+        android:paddingHorizontal="2dp"
         android:singleLine="true"
-        android:textColor="@color/sph_text_secondary"
-        android:textSize="11sp" />
+        android:textColor="@color/sph_text_primary"
+        android:textSize="11.5sp" />
 </LinearLayout>

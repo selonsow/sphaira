@@ -3,14 +3,13 @@ package com.sphaira.browser.ui
 import android.os.Bundle
 import android.text.InputType
 import android.view.View
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
-import android.widget.EditText
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import com.sphaira.browser.R
 import com.sphaira.browser.SphairaApp
+import com.sphaira.browser.data.AppLanguageManager
 import com.sphaira.browser.data.DohProvider
 import com.sphaira.browser.data.NetworkMode
 import com.sphaira.browser.data.SearchEngine
@@ -22,6 +21,8 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySettingsBinding
     private lateinit var app: SphairaApp
     private var initializing = true
+    private var selectedNetworkMode: NetworkMode = NetworkMode.DIRECT
+    private var selectedDohProvider: DohProvider = DohProvider.CLOUDFLARE
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,91 +41,97 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun setupNetworkSection() {
         val prefs = app.prefs
-        val dohEntries = DohProvider.entries
-        binding.spDohProvider.adapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_item,
-            dohEntries.map { it.label },
-        ).apply {
-            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        }
-        binding.spDohProvider.setSelection(dohEntries.indexOf(prefs.dohProvider).coerceAtLeast(0))
+        selectedDohProvider = prefs.dohProvider
+        binding.tvDohProviderValue.text = selectedDohProvider.label
         binding.etCustomDohUrl.setText(prefs.customDohUrl)
         binding.etProxyHost.setText(prefs.proxyHost)
         binding.etProxyPort.setText(prefs.proxyPort.toString())
         binding.etProxyUser.setText(prefs.proxyUsername)
         binding.etProxyPass.setText(prefs.proxyPassword)
 
-        fun updateModeVisibility(mode: NetworkMode) {
+        fun renderNetworkMode(mode: NetworkMode, applyNow: Boolean) {
+            selectedNetworkMode = mode
+            val activeColor = ContextCompat.getColor(this, R.color.sph_text_primary)
+            val secColor = ContextCompat.getColor(this, R.color.sph_text_secondary)
+            val pairs = listOf(
+                binding.btnModeDirect to NetworkMode.DIRECT,
+                binding.btnModeDoh to NetworkMode.DOH,
+                binding.btnModeHttp to NetworkMode.PROXY_HTTP,
+                binding.btnModeSocks5 to NetworkMode.PROXY_SOCKS5,
+            )
+            pairs.forEach { (btn, m) ->
+                if (m == mode) {
+                    btn.setBackgroundResource(R.drawable.bg_ios_segmented_thumb)
+                    btn.setTextColor(activeColor)
+                } else {
+                    btn.background = null
+                    btn.setTextColor(secColor)
+                }
+            }
+
             binding.dohConfigBox.visibility = if (mode == NetworkMode.DOH) View.VISIBLE else View.GONE
             binding.proxyConfigBox.visibility =
                 if (mode == NetworkMode.PROXY_HTTP || mode == NetworkMode.PROXY_SOCKS5) View.VISIBLE else View.GONE
-            val selDoh = dohEntries.getOrElse(binding.spDohProvider.selectedItemPosition) { DohProvider.CLOUDFLARE }
             binding.etCustomDohUrl.visibility =
-                if (mode == NetworkMode.DOH && selDoh == DohProvider.CUSTOM) View.VISIBLE else View.GONE
-        }
+                if (mode == NetworkMode.DOH && selectedDohProvider == DohProvider.CUSTOM) View.VISIBLE else View.GONE
 
-        val initialCheckedId = when (prefs.networkMode) {
-            NetworkMode.DIRECT -> binding.rbDirect.id
-            NetworkMode.DOH -> binding.rbDoh.id
-            NetworkMode.PROXY_HTTP -> binding.rbHttpProxy.id
-            NetworkMode.PROXY_SOCKS5 -> binding.rbSocks5.id
-        }
-        binding.rgNetworkMode.check(initialCheckedId)
-        updateModeVisibility(prefs.networkMode)
-
-        binding.rgNetworkMode.setOnCheckedChangeListener { _, checkedId ->
-            val mode = when (checkedId) {
-                binding.rbDoh.id -> NetworkMode.DOH
-                binding.rbHttpProxy.id -> NetworkMode.PROXY_HTTP
-                binding.rbSocks5.id -> NetworkMode.PROXY_SOCKS5
-                else -> NetworkMode.DIRECT
-            }
-            updateModeVisibility(mode)
-            binding.btnTestNetwork.text = "Simpan & Uji Koneksi"
-            if (!initializing) {
+            if (applyNow && !initializing) {
+                binding.netStatusRow.visibility = View.GONE
                 saveNetworkFields(mode)
                 app.proxyManager.applyCurrentConfig()
             }
         }
 
-        binding.spDohProvider.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
-                val chosen = dohEntries.getOrElse(pos) { DohProvider.CLOUDFLARE }
-                binding.etCustomDohUrl.visibility =
-                    if (binding.rgNetworkMode.checkedRadioButtonId == binding.rbDoh.id && chosen == DohProvider.CUSTOM) {
-                        View.VISIBLE
-                    } else View.GONE
-                if (!initializing) {
-                    prefs.dohProvider = chosen
-                    binding.btnTestNetwork.text = "Simpan & Uji Koneksi"
+        renderNetworkMode(prefs.networkMode, applyNow = false)
+
+        binding.btnModeDirect.setOnClickListener { renderNetworkMode(NetworkMode.DIRECT, applyNow = true) }
+        binding.btnModeDoh.setOnClickListener { renderNetworkMode(NetworkMode.DOH, applyNow = true) }
+        binding.btnModeHttp.setOnClickListener { renderNetworkMode(NetworkMode.PROXY_HTTP, applyNow = true) }
+        binding.btnModeSocks5.setOnClickListener { renderNetworkMode(NetworkMode.PROXY_SOCKS5, applyNow = true) }
+
+        binding.rowDohProvider.setOnClickListener {
+            val options = DohProvider.entries.map { provider ->
+                SphairaDialog.ActionOption(
+                    label = provider.label,
+                    accent = provider == selectedDohProvider,
+                ) {
+                    selectedDohProvider = provider
+                    binding.tvDohProviderValue.text = provider.label
+                    binding.etCustomDohUrl.visibility =
+                        if (selectedNetworkMode == NetworkMode.DOH && provider == DohProvider.CUSTOM) View.VISIBLE else View.GONE
+                    prefs.dohProvider = provider
+                    binding.netStatusRow.visibility = View.GONE
                     app.proxyManager.applyCurrentConfig()
                 }
             }
-
-            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+            SphairaDialog.showActionList(
+                context = this,
+                title = getString(R.string.settings_doh_provider),
+                options = options,
+            )
         }
 
         binding.btnTestNetwork.setOnClickListener {
-            val mode = when (binding.rgNetworkMode.checkedRadioButtonId) {
-                binding.rbDoh.id -> NetworkMode.DOH
-                binding.rbHttpProxy.id -> NetworkMode.PROXY_HTTP
-                binding.rbSocks5.id -> NetworkMode.PROXY_SOCKS5
-                else -> NetworkMode.DIRECT
-            }
-            saveNetworkFields(mode)
-            binding.btnTestNetwork.text = "Menguji..."
+            saveNetworkFields(selectedNetworkMode)
+            binding.btnTestNetwork.text = getString(R.string.settings_testing)
             binding.btnTestNetwork.isEnabled = false
+            binding.netStatusRow.visibility = View.GONE
 
             app.proxyManager.applyCurrentConfig {
                 lifecycleScope.launch {
                     val res = app.proxyManager.testConnection()
+                    binding.btnTestNetwork.text = getString(R.string.settings_save_test)
                     binding.btnTestNetwork.isEnabled = true
                     res.onSuccess { ms ->
-                        binding.btnTestNetwork.text = "Terhubung · ${ms} ms"
+                        binding.netStatusRow.visibility = View.VISIBLE
+                        binding.tvNetStatus.text = getString(R.string.settings_connected_ms, ms)
                     }.onFailure { err ->
-                        binding.btnTestNetwork.text = "Simpan & Uji Koneksi"
-                        Toast.makeText(this@SettingsActivity, "Gagal: ${err.message}", Toast.LENGTH_LONG).show()
+                        binding.netStatusRow.visibility = View.GONE
+                        Toast.makeText(
+                            this@SettingsActivity,
+                            getString(R.string.failed_prefix, err.message ?: ""),
+                            Toast.LENGTH_LONG,
+                        ).show()
                     }
                 }
             }
@@ -134,7 +141,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun saveNetworkFields(mode: NetworkMode) {
         val prefs = app.prefs
         prefs.networkMode = mode
-        prefs.dohProvider = DohProvider.entries.getOrElse(binding.spDohProvider.selectedItemPosition) { DohProvider.CLOUDFLARE }
+        prefs.dohProvider = selectedDohProvider
         prefs.customDohUrl = binding.etCustomDohUrl.text?.toString().orEmpty()
         prefs.proxyHost = binding.etProxyHost.text?.toString().orEmpty().ifBlank { "127.0.0.1" }
         prefs.proxyPort = binding.etProxyPort.text?.toString()?.toIntOrNull()?.coerceIn(1, 65535) ?: 9050
@@ -173,66 +180,113 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun promptSetFallbackPin() {
-        val input = EditText(this).apply {
-            hint = "PIN 4-8 digit"
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
-        }
-        AlertDialog.Builder(this)
-            .setTitle("Atur PIN Incognito")
-            .setView(input)
-            .setPositiveButton("Simpan") { _, _ ->
-                val pin = input.text?.toString()?.trim().orEmpty()
+        SphairaDialog.showInputs(
+            context = this,
+            title = getString(R.string.pin_setup_title),
+            fields = listOf(
+                SphairaDialog.InputField(
+                    hint = getString(R.string.pin_setup_hint),
+                    inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD,
+                )
+            ),
+            positiveLabel = getString(R.string.save),
+            negativeLabel = getString(R.string.later),
+            onSubmit = { values ->
+                val pin = values.firstOrNull()?.trim().orEmpty()
                 if (pin.length >= 4) {
                     app.incognitoLockManager.setCustomPin(pin)
-                    Toast.makeText(this, "PIN Incognito tersimpan", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.pin_saved), Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(this, "Minimal 4 digit", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.pin_min_digits), Toast.LENGTH_SHORT).show()
                 }
-            }
-            .setNegativeButton("Nanti", null)
-            .show()
+            },
+        )
     }
 
     private fun setupGeneralSection() {
         val prefs = app.prefs
-        val engines = SearchEngine.entries
-        binding.spSearchEngine.adapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_item,
-            engines.map { it.label },
-        ).apply {
-            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        }
-        binding.spSearchEngine.setSelection(engines.indexOf(prefs.searchEngine).coerceAtLeast(0))
-        binding.spSearchEngine.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
-                if (!initializing) prefs.searchEngine = engines.getOrElse(pos) { SearchEngine.DUCKDUCKGO }
-            }
 
-            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
-        }
-
-        val themeValues = listOf("dark", "light", "system")
-        val themeLabels = listOf("OLED Gelap", "Terang", "Ikuti Sistem")
-        binding.spThemeMode.adapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_item,
-            themeLabels,
-        ).apply {
-            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        }
-        binding.spThemeMode.setSelection(themeValues.indexOf(prefs.themeMode).coerceAtLeast(0))
-        binding.spThemeMode.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
-                val chosen = themeValues.getOrElse(pos) { "dark" }
-                if (!initializing && chosen != prefs.themeMode) {
-                    prefs.themeMode = chosen
-                    app.applyThemeMode(chosen)
+        // Language Picker (Custom Monochrome Dialog)
+        val langOptions = AppLanguageManager.buildOptions(getString(R.string.language_system))
+        val currentLangTag = AppLanguageManager.getCurrentTag()
+        val currentLangLabel = langOptions.firstOrNull { it.tag == currentLangTag }?.nativeLabel
+            ?: getString(R.string.language_system)
+        binding.tvLanguageValue.text = currentLangLabel
+        binding.rowLanguage.setOnClickListener {
+            val activeTag = AppLanguageManager.getCurrentTag()
+            val opts = langOptions.map { lang ->
+                SphairaDialog.ActionOption(
+                    label = lang.nativeLabel,
+                    accent = lang.tag == activeTag,
+                ) {
+                    if (lang.tag != AppLanguageManager.getCurrentTag()) {
+                        AppLanguageManager.applyLanguage(lang.tag)
+                    }
                 }
             }
-
-            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+            SphairaDialog.showActionList(
+                context = this,
+                title = getString(R.string.settings_language),
+                options = opts,
+            )
         }
+
+        // Theme Picker (Custom Monochrome Dialog)
+        val themes = listOf(
+            "dark" to getString(R.string.theme_oled_dark),
+            "light" to getString(R.string.theme_alabaster_light),
+            "system" to getString(R.string.theme_system),
+        )
+        fun updateThemeLabel() {
+            val lbl = themes.firstOrNull { it.first == prefs.themeMode }?.second ?: getString(R.string.theme_oled_dark)
+            binding.tvThemeValue.text = lbl
+        }
+        updateThemeLabel()
+        binding.rowThemeMode.setOnClickListener {
+            val opts = themes.map { (value, label) ->
+                SphairaDialog.ActionOption(
+                    label = label,
+                    accent = value == prefs.themeMode,
+                ) {
+                    if (value != prefs.themeMode) {
+                        prefs.themeMode = value
+                        updateThemeLabel()
+                        app.applyThemeMode(value)
+                        recreate()
+                    }
+                }
+            }
+            SphairaDialog.showActionList(
+                context = this,
+                title = getString(R.string.settings_theme),
+                options = opts,
+            )
+        }
+
+        // Search Engine Picker (Custom Monochrome Dialog)
+        fun updateSearchLabel() {
+            binding.tvSearchEngineValue.text = prefs.searchEngine.label
+        }
+        updateSearchLabel()
+        binding.rowSearchEngine.setOnClickListener {
+            val opts = SearchEngine.entries.map { eng ->
+                SphairaDialog.ActionOption(
+                    label = eng.label,
+                    accent = eng == prefs.searchEngine,
+                ) {
+                    prefs.searchEngine = eng
+                    updateSearchLabel()
+                }
+            }
+            SphairaDialog.showActionList(
+                context = this,
+                title = getString(R.string.settings_search_engine),
+                options = opts,
+            )
+        }
+
+        binding.swSetAutoHideCapsule.isChecked = prefs.autoHideCapsule
+        binding.swSetAutoHideCapsule.setOnCheckedChangeListener { _, v -> prefs.autoHideCapsule = v }
 
         binding.swSetForceDark.isChecked = prefs.forceDarkWeb
         binding.swSetForceDark.setOnCheckedChangeListener { _, v -> prefs.forceDarkWeb = v }

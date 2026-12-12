@@ -4,13 +4,12 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.sphaira.browser.R
 import com.sphaira.browser.SphairaApp
 import com.sphaira.browser.data.UserscriptItem
 import com.sphaira.browser.databinding.ActivityListScreenBinding
@@ -31,10 +30,10 @@ class UserscriptsActivity : AppCompatActivity() {
         setContentView(binding.root)
         WindowInsetsHelper.applyStandardSystemInsets(this, binding.root)
 
-        binding.tvListTitle.text = "Userscripts"
+        binding.tvListTitle.text = getString(R.string.userscripts)
         binding.btnListBack.setOnClickListener { finish() }
         binding.btnListAction.visibility = View.VISIBLE
-        binding.btnListAction.text = "+ Tambah"
+        binding.btnListAction.text = getString(R.string.userscripts_add)
         binding.btnListAction.setOnClickListener { showEditorDialog(null) }
 
         adapter = UserscriptAdapter(
@@ -61,14 +60,14 @@ class UserscriptsActivity : AppCompatActivity() {
             val items = app.repository.getUserscripts()
             adapter.submit(items)
             binding.tvListEmpty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
-            binding.tvListEmpty.text = "Belum ada userscript"
+            binding.tvListEmpty.text = getString(R.string.userscripts_empty)
         }
     }
 
     private fun showEditorDialog(existing: UserscriptItem?) {
         val starter = existing?.code ?: """
             // ==UserScript==
-            // @name         Skrip Baru
+            // @name         New Script
             // @match        *://*/*
             // @run-at       document-end
             // ==/UserScript==
@@ -78,22 +77,24 @@ class UserscriptsActivity : AppCompatActivity() {
             })();
         """.trimIndent()
 
-        val et = EditText(this).apply {
-            setText(starter)
-            minLines = 10
-            maxLines = 16
-            textSize = 12f
-            setPadding(36, 24, 36, 24)
-        }
-
-        AlertDialog.Builder(this)
-            .setTitle(if (existing == null) "Userscript Baru" else "Edit Userscript")
-            .setView(et)
-            .setPositiveButton("Simpan") { _, _ ->
-                val src = et.text?.toString().orEmpty()
+        SphairaDialog.showInputs(
+            context = this,
+            title = getString(if (existing == null) R.string.userscripts_new_title else R.string.userscripts_edit_title),
+            fields = listOf(
+                SphairaDialog.InputField(
+                    hint = "// ==UserScript==",
+                    initialValue = starter,
+                    multiLine = true,
+                    minLines = 10,
+                    maxLines = 15,
+                )
+            ),
+            positiveLabel = getString(R.string.save),
+            onSubmit = { values ->
+                val src = values.firstOrNull().orEmpty()
                 if (src.isBlank()) {
-                    Toast.makeText(this, "Kode kosong", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
+                    Toast.makeText(this, getString(R.string.userscripts_code_empty), Toast.LENGTH_SHORT).show()
+                    return@showInputs
                 }
                 val parsed = UserscriptEngine.parseMetadata(src, existing?.name ?: "Userscript")
                 val item = UserscriptItem(
@@ -110,9 +111,8 @@ class UserscriptsActivity : AppCompatActivity() {
                     app.repository.saveUserscript(item)
                     loadData()
                 }
-            }
-            .setNegativeButton("Batal", null)
-            .show()
+            },
+        )
     }
 
     private class UserscriptAdapter(

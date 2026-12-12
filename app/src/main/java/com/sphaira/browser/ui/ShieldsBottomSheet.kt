@@ -1,7 +1,6 @@
 package com.sphaira.browser.ui
 
 import android.content.Context
-import android.graphics.Color
 import android.view.LayoutInflater
 import androidx.core.content.ContextCompat
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -12,6 +11,7 @@ import com.sphaira.browser.browser.UrlUtils
 import com.sphaira.browser.data.SiteShieldConfig
 import com.sphaira.browser.databinding.SheetShieldsBinding
 import com.sphaira.browser.shield.ShieldMode
+import java.text.NumberFormat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -27,33 +27,32 @@ class ShieldsBottomSheet(
     fun show() {
         val dialog = BottomSheetDialog(context)
         val binding = SheetShieldsBinding.inflate(LayoutInflater.from(context))
-        dialog.setContentView(binding.root)
 
         val host = UrlUtils.extractHost(tab.url)
         val isGlobal = host.isBlank()
         var currentCfg: SiteShieldConfig = app.repository.getSiteShieldSync(host, app.prefs)
 
-        binding.tvShieldHost.text = if (isGlobal) "Pengaturan Global" else host
+        binding.tvShieldHost.text = if (isGlobal) context.getString(R.string.shields_global) else host
         binding.tvBlockedCount.text = tab.blockedCount.get().toString()
 
-        val summary = tab.blockedDomainSummary().take(4)
-        binding.tvBlockedDomains.text = if (summary.isEmpty()) {
-            "${app.shieldEngine.totalActiveRules()} aturan aktif"
-        } else {
-            summary.joinToString("\n") { "${it.first} (${it.second})" }
-        }
+        val activeRulesFormatted = NumberFormat.getIntegerInstance().format(app.shieldEngine.totalActiveRules())
+        binding.tvShieldSubtitle.text = context.getString(R.string.shields_active_rules, activeRulesFormatted)
+
+        val summary = tab.blockedDomainSummary().take(3)
+        binding.tvBlockedDomains.text = summary.joinToString(" · ") { "${it.first} (${it.second})" }
 
         fun syncModePills() {
             val isAggr = app.prefs.shieldMode == ShieldMode.AGGRESSIVE
             val secColor = ContextCompat.getColor(context, R.color.sph_text_secondary)
+            val activeColor = ContextCompat.getColor(context, R.color.sph_text_primary)
             if (isAggr) {
                 binding.btnShieldModeStandard.background = null
                 binding.btnShieldModeStandard.setTextColor(secColor)
-                binding.btnShieldModeAggressive.setBackgroundResource(R.drawable.bg_btn_danger)
-                binding.btnShieldModeAggressive.setTextColor(Color.WHITE)
+                binding.btnShieldModeAggressive.setBackgroundResource(R.drawable.bg_ios_segmented_thumb)
+                binding.btnShieldModeAggressive.setTextColor(activeColor)
             } else {
-                binding.btnShieldModeStandard.setBackgroundResource(R.drawable.bg_btn_primary)
-                binding.btnShieldModeStandard.setTextColor(Color.WHITE)
+                binding.btnShieldModeStandard.setBackgroundResource(R.drawable.bg_ios_segmented_thumb)
+                binding.btnShieldModeStandard.setTextColor(activeColor)
                 binding.btnShieldModeAggressive.background = null
                 binding.btnShieldModeAggressive.setTextColor(secColor)
             }
@@ -86,7 +85,7 @@ class ShieldsBottomSheet(
             binding.swAntiFp.isChecked = app.prefs.antiFingerprinting
 
             val active = currentCfg.shieldsEnabled
-            binding.shieldTogglesGroup.alpha = if (active) 1f else 0.45f
+            binding.shieldTogglesGroup.alpha = if (active) 1f else 0.4f
             binding.swBlockAds.isEnabled = active
             binding.swBlockPopups.isEnabled = active
             binding.swHttpsOnly.isEnabled = active
@@ -141,7 +140,7 @@ class ShieldsBottomSheet(
         }
 
         binding.btnShieldPicker.isEnabled = !tab.isHome && tab.url.startsWith("http")
-        binding.btnShieldPicker.alpha = if (binding.btnShieldPicker.isEnabled) 1f else 0.45f
+        binding.btnShieldPicker.alpha = if (binding.btnShieldPicker.isEnabled) 1f else 0.4f
         binding.btnShieldPicker.setOnClickListener {
             dialog.dismiss()
             onLaunchElementPicker()
@@ -152,6 +151,6 @@ class ShieldsBottomSheet(
             onOpenFilterLists()
         }
 
-        dialog.show()
+        FloatingSheetHelper.showDetached(dialog, binding.root)
     }
 }

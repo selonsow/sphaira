@@ -1,21 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/sph_surface"
+    android:background="@drawable/bg_floating_sheet"
     android:orientation="vertical"
-    android:paddingHorizontal="16dp"
+    android:paddingHorizontal="18dp"
     android:paddingTop="12dp"
-    android:paddingBottom="20dp">
+    android:paddingBottom="18dp">
 
     <View
-        android:layout_width="40dp"
+        android:layout_width="36dp"
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="12dp"
+        android:layout_marginBottom="14dp"
         android:background="@drawable/bg_sheet_handle" />
 
-    <!-- Header: Brand + Online Status + Engine Pills -->
+    <!-- Header: Filger Title + Compact Server Status Pill -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -23,51 +24,40 @@
         android:orientation="horizontal">
 
         <TextView
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:background="@drawable/bg_btn_blue"
-            android:gravity="center"
-            android:text="F"
-            android:textColor="#FFFFFF"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-
-        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:letterSpacing="-0.02"
+            android:text="@string/filger_grabber"
+            android:textColor="@color/sph_text_primary"
+            android:textSize="18sp"
+            android:textStyle="bold" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/filger_grabber"
-                android:textColor="@color/sph_text_primary"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvFilgerConnStatus"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:singleLine="true"
-                android:text="Belum terhubung"
-                android:textColor="@color/sph_text_secondary"
-                android:textSize="11sp" />
-        </LinearLayout>
+        <TextView
+            android:id="@+id/tvFilgerConnStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="28dp"
+            android:background="@drawable/bg_btn_outline"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxWidth="180dp"
+            android:paddingHorizontal="10dp"
+            android:singleLine="true"
+            android:text="@string/filger_not_connected"
+            android:textColor="@color/sph_text_secondary"
+            android:textSize="11sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/pillYtdlp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="4dp"
-            android:background="@drawable/bg_emerald_soft"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_tile_monochrome"
             android:paddingHorizontal="6dp"
             android:paddingVertical="3dp"
             android:text="yt-dlp"
-            android:textColor="@color/sph_emerald"
+            android:textColor="@color/sph_text_primary"
             android:textSize="10sp"
             android:textStyle="bold"
             android:visibility="gone" />
@@ -76,34 +66,35 @@
             android:id="@+id/pillFfmpeg"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_card_elevated"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_tile_monochrome"
             android:paddingHorizontal="6dp"
             android:paddingVertical="3dp"
             android:text="FFmpeg"
-            android:textColor="#60A5FA"
+            android:textColor="@color/sph_text_secondary"
             android:textSize="10sp"
             android:textStyle="bold"
             android:visibility="gone" />
     </LinearLayout>
 
-    <!-- 3 Tabs: Grabber | Queue | Settings -->
+    <!-- Monochrome Segmented 3 Tabs: Grabber | Queue | Server -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_height="42dp"
         android:layout_marginTop="12dp"
-        android:background="@drawable/bg_card_elevated"
+        android:background="@drawable/bg_segmented_track"
         android:orientation="horizontal"
-        android:padding="4dp">
+        android:padding="3dp">
 
         <TextView
             android:id="@+id/tabFilgerGrabber"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@drawable/bg_btn_blue"
+            android:background="@drawable/bg_ios_segmented_thumb"
             android:gravity="center"
-            android:text="Grabber"
-            android:textColor="#FFFFFF"
+            android:text="@string/filger_tab_grabber"
+            android:textColor="@color/sph_text_primary"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -113,7 +104,7 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="Queue"
+            android:text="@string/filger_tab_queue"
             android:textColor="@color/sph_text_secondary"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -124,17 +115,19 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="Settings"
+            android:text="@string/filger_tab_server"
             android:textColor="@color/sph_text_secondary"
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Scrollable Tab Views -->
-    <ScrollView
+    <!-- Scrollable Tab Views (NestedScrollView avoids fighting BottomSheetBehavior & resizes cleanly for IME) -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/filgerScroll"
         android:layout_width="match_parent"
         android:layout_height="420dp"
-        android:layout_marginTop="12dp">
+        android:layout_marginTop="12dp"
+        android:fillViewport="true">
 
         <FrameLayout
             android:layout_width="match_parent"
@@ -147,7 +140,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <!-- Destination Mount & Folder -->
+                <!-- Destination Mount & Folder Card -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -184,13 +177,15 @@
 
                         <ImageButton
                             android:id="@+id/btnBrowseFilgerDirs"
-                            android:layout_width="36dp"
-                            android:layout_height="36dp"
-                            android:layout_marginStart="4dp"
+                            android:layout_width="38dp"
+                            android:layout_height="38dp"
+                            android:layout_marginStart="6dp"
                             android:background="@drawable/bg_card"
-                            android:contentDescription="Browse"
-                            android:padding="8dp"
-                            android:src="@drawable/ic_folder" />
+                            android:contentDescription="@string/filger_browse"
+                            android:padding="9dp"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/ic_folder"
+                            app:tint="@color/sph_text_primary" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -204,7 +199,7 @@
                             android:id="@+id/cbFilgerCookies"
                             android:layout_width="wrap_content"
                             android:layout_height="32dp"
-                            android:text="Cookies"
+                            android:text="@string/filger_cookies"
                             android:textColor="@color/sph_text_secondary"
                             android:textSize="11sp" />
 
@@ -220,7 +215,7 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- Page Action Row -->
+                <!-- Page Primary Action Row (Inverted Send Page + Outlined Probe + Rescan) -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -230,37 +225,39 @@
                     <TextView
                         android:id="@+id/btnFilgerSendPage"
                         android:layout_width="0dp"
-                        android:layout_height="38dp"
+                        android:layout_height="42dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_btn_blue"
+                        android:background="@drawable/bg_btn_inverted"
                         android:gravity="center"
-                        android:text="▶ Send Page (Best)"
-                        android:textColor="#FFFFFF"
-                        android:textSize="12sp"
+                        android:text="@string/filger_send_page"
+                        android:textColor="@color/sph_accent_on_solid"
+                        android:textSize="13sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/btnFilgerProbe"
                         android:layout_width="wrap_content"
-                        android:layout_height="38dp"
-                        android:layout_marginStart="6dp"
-                        android:background="@drawable/bg_card_elevated"
+                        android:layout_height="42dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_btn_outline"
                         android:gravity="center"
-                        android:paddingHorizontal="12dp"
-                        android:text="Probe"
+                        android:paddingHorizontal="16dp"
+                        android:text="@string/filger_probe"
                         android:textColor="@color/sph_text_primary"
-                        android:textSize="12sp"
+                        android:textSize="13sp"
                         android:textStyle="bold" />
 
                     <ImageButton
                         android:id="@+id/btnFilgerRescan"
-                        android:layout_width="38dp"
-                        android:layout_height="38dp"
-                        android:layout_marginStart="6dp"
-                        android:background="@drawable/bg_card_elevated"
-                        android:contentDescription="Rescan"
-                        android:padding="9dp"
-                        android:src="@drawable/ic_refresh" />
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_btn_outline"
+                        android:contentDescription="@string/filger_rescan"
+                        android:padding="11dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_refresh"
+                        app:tint="@color/sph_text_primary" />
                 </LinearLayout>
 
                 <!-- Server Probe Output Box -->
@@ -268,10 +265,22 @@
                     android:id="@+id/probeResultBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="12dp"
                     android:background="@drawable/bg_card_elevated"
                     android:orientation="vertical"
-                    android:padding="12dp"
+                    android:padding="14dp"
+                    android:visibility="gone" />
+
+                <!-- Streams Overline -->
+                <TextView
+                    android:id="@+id/tvStreamsHeader"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:letterSpacing="0.08"
+                    android:textColor="@color/sph_text_muted"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
                     android:visibility="gone" />
 
                 <!-- Captured Streams & Videos Container -->
@@ -279,7 +288,7 @@
                     android:id="@+id/capturedMediaContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="8dp"
                     android:orientation="vertical" />
 
                 <!-- Captured Subtitles Container -->
@@ -288,8 +297,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="Subtitles"
-                    android:textColor="@color/sph_text_secondary"
+                    android:letterSpacing="0.08"
+                    android:text="@string/filger_subtitles"
+                    android:textColor="@color/sph_text_muted"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
@@ -321,7 +331,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Memuat antrean..."
+                        android:text="@string/filger_queue_loading"
                         android:textColor="@color/sph_text_secondary"
                         android:textSize="12sp" />
 
@@ -330,8 +340,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:padding="6dp"
-                        android:text="Buka Filger UI ↗"
-                        android:textColor="#60A5FA"
+                        android:text="@string/filger_open_ui"
+                        android:textColor="@color/sph_text_primary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -344,7 +354,7 @@
                     android:orientation="vertical" />
             </LinearLayout>
 
-            <!-- TAB 3: SETTINGS & QUICK-CONNECT -->
+            <!-- TAB 3: SERVER & QUICK-CONNECT -->
             <LinearLayout
                 android:id="@+id/viewFilgerSettings"
                 android:layout_width="match_parent"
@@ -352,18 +362,18 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <!-- Quick-Connect -->
+                <!-- Quick-Connect Box -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_emerald_soft"
+                    android:background="@drawable/bg_card_elevated"
                     android:orientation="vertical"
                     android:padding="12dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Quick-Connect"
+                        android:text="@string/filger_quick_connect"
                         android:textColor="@color/sph_text_primary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -377,12 +387,12 @@
                         <EditText
                             android:id="@+id/etQuickConnect"
                             android:layout_width="0dp"
-                            android:layout_height="38dp"
+                            android:layout_height="40dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_card"
-                            android:hint="filger-connect:... atau url|flg_..."
+                            android:hint="@string/filger_quick_connect_hint"
                             android:inputType="text"
-                            android:paddingHorizontal="10dp"
+                            android:paddingHorizontal="12dp"
                             android:singleLine="true"
                             android:textColor="@color/sph_text_primary"
                             android:textColorHint="@color/sph_text_secondary"
@@ -391,13 +401,13 @@
                         <TextView
                             android:id="@+id/btnApplyQuickConnect"
                             android:layout_width="wrap_content"
-                            android:layout_height="38dp"
+                            android:layout_height="40dp"
                             android:layout_marginStart="8dp"
-                            android:background="@drawable/bg_btn_primary"
+                            android:background="@drawable/bg_btn_inverted"
                             android:gravity="center"
-                            android:paddingHorizontal="14dp"
-                            android:text="Apply"
-                            android:textColor="#FFFFFF"
+                            android:paddingHorizontal="16dp"
+                            android:text="@string/apply"
+                            android:textColor="@color/sph_accent_on_solid"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -409,9 +419,9 @@
                     android:layout_height="44dp"
                     android:layout_marginTop="12dp"
                     android:background="@drawable/bg_pill"
-                    android:hint="Server URL (https://...)"
+                    android:hint="@string/filger_url_hint"
                     android:inputType="textUri"
-                    android:paddingHorizontal="12dp"
+                    android:paddingHorizontal="14dp"
                     android:singleLine="true"
                     android:textColor="@color/sph_text_primary"
                     android:textColorHint="@color/sph_text_secondary"
@@ -423,9 +433,9 @@
                     android:layout_height="44dp"
                     android:layout_marginTop="8dp"
                     android:background="@drawable/bg_pill"
-                    android:hint="API Token (flg_...)"
+                    android:hint="@string/filger_token_hint"
                     android:inputType="textPassword"
-                    android:paddingHorizontal="12dp"
+                    android:paddingHorizontal="14dp"
                     android:singleLine="true"
                     android:textColor="@color/sph_text_primary"
                     android:textColorHint="@color/sph_text_secondary"
@@ -435,31 +445,45 @@
                     android:id="@+id/btnFilgerTestSave"
                     android:layout_width="match_parent"
                     android:layout_height="44dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_btn_primary"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_btn_inverted"
                     android:gravity="center"
-                    android:text="Test &amp; Save Connection"
-                    android:textColor="#FFFFFF"
+                    android:text="@string/filger_test_save"
+                    android:textColor="@color/sph_accent_on_solid"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/swFilgerAutoSubs"
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="8dp"
-                    android:text="Auto-pair subtitles"
-                    android:textColor="@color/sph_text_primary"
-                    android:textSize="13sp" />
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_card_elevated"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="4dp">
 
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/swFilgerFilterSegs"
-                    android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:text="Filter segmen HLS/DASH"
-                    android:textColor="@color/sph_text_primary"
-                    android:textSize="13sp" />
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/swFilgerAutoSubs"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:text="@string/filger_auto_subs"
+                        android:textColor="@color/sph_text_primary"
+                        android:textSize="13sp" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="0.5dp"
+                        android:background="@color/sph_hairline" />
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/swFilgerFilterSegs"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:text="@string/filger_filter_segs"
+                        android:textColor="@color/sph_text_primary"
+                        android:textSize="13sp" />
+                </LinearLayout>
             </LinearLayout>
         </FrameLayout>
-    </ScrollView>
+    </androidx.core.widget.NestedScrollView>
 </LinearLayout>

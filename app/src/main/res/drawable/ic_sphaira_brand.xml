@@ -1,40 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
-    android:width="64dp"
-    android:height="64dp"
+    android:width="56dp"
+    android:height="56dp"
     android:viewportWidth="160"
     android:viewportHeight="160">
-    <path android:pathData="M36,0 L124,0 C143.9,0 160,16.1 160,36 L160,124 C160,143.9 143.9,160 124,160 L36,160 C16.1,160 0,143.9 0,124 L0,36 C0,16.1 16.1,0 36,0 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:startX="0"
-                android:startY="0"
-                android:endX="160"
-                android:endY="160"
-                android:type="linear">
-                <item android:offset="0" android:color="#FF10B981" />
-                <item android:offset="0.55" android:color="#FF059669" />
-                <item android:offset="1" android:color="#FF064E3B" />
-            </gradient>
-        </aapt:attr>
-    </path>
+    <!-- Monochrome Adaptive Squircle Plate -->
     <path
-        android:pathData="M43.14,109.16 A47,47 0 1,1 125.67,68.91 M126.92,82.75 A47,47 0 0,1 53.28,118.66"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="6"
-        android:strokeLineCap="round" />
-    <path
-        android:pathData="M26.75,91.60 A64,23 -26 1,0 121.92,45.18"
-        android:strokeColor="#FFA7F3D0"
-        android:strokeWidth="4.8"
-        android:strokeLineCap="round" />
-    <path
-        android:pathData="M80,61 L96,67 L96,78 C96,88 88.8,95 80,99 C71.2,95 64,88 64,78 L64,67 Z"
-        android:fillColor="#FFFFFFFF" />
-    <path
-        android:pathData="M134,42 A6,6 0 1,0 134,54 A6,6 0 1,0 134,42 Z"
-        android:fillColor="#FF6EE7B7"
-        android:strokeColor="#FF064E3B"
-        android:strokeWidth="2" />
+        android:fillColor="@color/sph_surface"
+        android:pathData="M42,2 L118,2 C140.1,2 158,19.9 158,42 L158,118 C158,140.1 140.1,158 118,158 L42,158 C19.9,158 2,140.1 2,118 L2,42 C2,19.9 19.9,2 42,2 Z"
+        android:strokeColor="@color/sph_border_glass"
+        android:strokeWidth="3.5" />
+    <group
+        android:pivotX="80"
+        android:pivotY="80"
+        android:scaleX="0.78"
+        android:scaleY="0.78">
+        <path
+            android:pathData="M43.14,109.16 A47,47 0 1,1 125.67,68.91 M126.92,82.75 A47,47 0 0,1 53.28,118.66"
+            android:strokeColor="@color/sph_text_primary"
+            android:strokeLineCap="round"
+            android:strokeWidth="6.5" />
+        <path
+            android:pathData="M26.75,91.60 A64,23 -26 1,0 121.92,45.18"
+            android:strokeColor="@color/sph_text_secondary"
+            android:strokeLineCap="round"
+            android:strokeWidth="4.8" />
+        <path
+            android:fillColor="@color/sph_text_primary"
+            android:pathData="M80,61 L96,67 L96,78 C96,88 88.8,95 80,99 C71.2,95 64,88 64,78 L64,67 Z" />
+        <path
+            android:fillColor="@color/sph_text_primary"
+            android:pathData="M134,42 A6,6 0 1,0 134,54 A6,6 0 1,0 134,42 Z"
+            android:strokeColor="@color/sph_surface"
+            android:strokeWidth="2.4" />
+    </group>
 </vector>

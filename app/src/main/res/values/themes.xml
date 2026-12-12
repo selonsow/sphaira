@@ -1,33 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Sphaira" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/sph_emerald_cta</item>
-        <item name="colorOnPrimary">#FFFFFF</item>
-        <item name="colorSecondary">@color/sph_filger_blue</item>
+        <item name="colorPrimary">@color/sph_accent_solid</item>
+        <item name="colorOnPrimary">@color/sph_accent_on_solid</item>
+        <item name="colorSecondary">@color/sph_text_secondary</item>
+        <item name="colorOnSecondary">@color/sph_bg</item>
         <item name="android:colorBackground">@color/sph_bg</item>
         <item name="colorSurface">@color/sph_surface</item>
         <item name="colorOnSurface">@color/sph_text_primary</item>
-        <item name="android:statusBarColor">@color/sph_bg</item>
-        <item name="android:navigationBarColor">@color/sph_bar_bg</item>
+        <item name="colorSurfaceVariant">@color/sph_surface_elevated</item>
+        <item name="colorOutline">@color/sph_hairline</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:fontFamily">@font/inter</item>
         <item name="fontFamily">@font/inter</item>
-        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Sphaira.BottomSheet</item>
+        <item name="materialSwitchStyle">@style/Widget.Sphaira.Switch</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Sphaira.FloatingSheet</item>
     </style>
 
-    <style name="ThemeOverlay.Sphaira.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
-        <item name="bottomSheetStyle">@style/Widget.Sphaira.BottomSheet</item>
+    <!-- Silky Borderless iOS Switch -->
+    <style name="Widget.Sphaira.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="trackTint">@color/sph_switch_track</item>
+        <item name="thumbTint">@color/sph_switch_thumb</item>
+        <item name="trackDecorationTint">@android:color/transparent</item>
     </style>
 
-    <style name="Widget.Sphaira.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
-        <item name="backgroundTint">@color/sph_surface</item>
-        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Sphaira.Sheet</item>
+    <style name="ThemeOverlay.Sphaira.FloatingSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.Sphaira.FloatingSheet</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
     </style>
 
-    <style name="ShapeAppearance.Sphaira.Sheet" parent="">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSizeTopLeft">24dp</item>
-        <item name="cornerSizeTopRight">24dp</item>
-        <item name="cornerSizeBottomLeft">0dp</item>
-        <item name="cornerSizeBottomRight">0dp</item>
+    <style name="Widget.Sphaira.FloatingSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@android:color/transparent</item>
+        <item name="android:background">@android:color/transparent</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <!-- Smooth iOS Window Animations -->
+    <style name="SphairaAnimAlert" parent="android:Animation">
+        <item name="android:windowEnterAnimation">@anim/ios_alert_enter</item>
+        <item name="android:windowExitAnimation">@anim/ios_alert_exit</item>
+    </style>
+
+    <style name="SphairaAnimActionSheet" parent="android:Animation">
+        <item name="android:windowEnterAnimation">@anim/ios_sheet_enter</item>
+        <item name="android:windowExitAnimation">@anim/ios_sheet_exit</item>
+    </style>
+
+    <style name="SphairaAnimTabOverview" parent="android:Animation">
+        <item name="android:windowEnterAnimation">@anim/ios_tabs_enter</item>
+        <item name="android:windowExitAnimation">@anim/ios_tabs_exit</item>
     </style>
 </resources>

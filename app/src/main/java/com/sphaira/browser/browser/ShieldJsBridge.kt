@@ -20,6 +20,9 @@ class ShieldJsBridge(
     private val onBlocked: (BrowserTab) -> Unit,
 ) {
     @JavascriptInterface
+    fun isDesktopMode(): Boolean = tab.desktopMode
+
+    @JavascriptInterface
     fun shouldBlockUrl(targetUrl: String?, pageUrl: String?, resourceHint: String?): Boolean {
         val reqUrl = targetUrl?.trim().orEmpty()
         if (!reqUrl.startsWith("http://") && !reqUrl.startsWith("https://")) return false

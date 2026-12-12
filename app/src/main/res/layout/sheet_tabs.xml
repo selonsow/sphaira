@@ -1,101 +1,286 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/tabOverviewRoot"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:background="@color/sph_surface"
-    android:orientation="vertical"
-    android:paddingHorizontal="16dp"
-    android:paddingTop="12dp"
-    android:paddingBottom="20dp">
+    android:layout_height="match_parent"
+    android:background="@color/sph_bg">
 
-    <View
-        android:layout_width="40dp"
-        android:layout_height="4dp"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="12dp"
-        android:background="@drawable/bg_sheet_handle" />
-
-    <!-- Segmented Switch: Reguler vs Incognito -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="42dp"
-        android:background="@drawable/bg_card_elevated"
-        android:orientation="horizontal"
-        android:padding="4dp">
-
-        <TextView
-            android:id="@+id/btnTabGroupRegular"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/bg_btn_primary"
-            android:gravity="center"
-            android:text="Tab Reguler (1)"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/btnTabGroupIncognito"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="Incognito (0)"
-            android:textColor="@color/sph_incognito_muted"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
+    <!-- Full-Screen 2-Column Live Webpage Thumbnail Tab Grid -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvTabs"
         android:layout_width="match_parent"
-        android:layout_height="300dp"
-        android:layout_marginTop="12dp" />
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:overScrollMode="always"
+        android:paddingHorizontal="10dp"
+        android:paddingTop="58dp"
+        android:paddingBottom="88dp" />
 
-    <LinearLayout
+    <!-- Clean Empty Space Hint -->
+    <TextView
+        android:id="@+id/tvTabsEmptyHint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:paddingHorizontal="32dp"
+        android:text="@string/tab_group_empty_hint"
+        android:textColor="@color/sph_text_muted"
+        android:textSize="14sp"
+        android:visibility="gone" />
+
+    <!-- Authentic iPhone Safari Tab Overview Top Bar (Groups List · Space Title ▾ · Close All / More) -->
+    <FrameLayout
+        android:id="@+id/tabOverviewTopBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:orientation="horizontal">
+        android:layout_gravity="top"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="8dp">
 
-        <TextView
-            android:id="@+id/btnNewTab"
-            android:layout_width="0dp"
-            android:layout_height="44dp"
-            android:layout_marginEnd="6dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_btn_primary"
+        <!-- Left: Safari Tab Groups List Button -->
+        <ImageButton
+            android:id="@+id/btnOpenTabGroups"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="start|center_vertical"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/tab_groups"
+            android:padding="9dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_ios_groups"
+            app:tint="@color/sph_ios_blue" />
+
+        <!-- Center: Tappable Space Title + Chevron (Tabs ▾ / Private ▾ / Work ▾) -->
+        <LinearLayout
+            android:id="@+id/tabSpaceTitleRow"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_gravity="center"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
             android:gravity="center"
-            android:text="+ Tab Baru"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            android:orientation="horizontal"
+            android:paddingHorizontal="10dp">
 
-        <TextView
-            android:id="@+id/btnNewIncognito"
-            android:layout_width="0dp"
-            android:layout_height="44dp"
-            android:layout_marginHorizontal="3dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_btn_violet"
-            android:gravity="center"
-            android:text="+ Incognito"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            <TextView
+                android:id="@+id/tvTabOverviewTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:letterSpacing="-0.01"
+                android:maxWidth="170dp"
+                android:singleLine="true"
+                android:text="@string/safari_tabs"
+                android:textColor="@color/sph_text_primary"
+                android:textSize="16sp"
+                android:textStyle="bold" />
 
+            <ImageView
+                android:id="@+id/ivTabTitleChevron"
+                android:layout_width="13dp"
+                android:layout_height="13dp"
+                android:layout_marginStart="4dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_ios_chevron_down"
+                app:tint="@color/sph_text_secondary" />
+        </LinearLayout>
+
+        <!-- Right: Close All (Regular/Private) OR Group Options ••• (Named Tab Group) -->
         <TextView
             android:id="@+id/btnCloseAllTabs"
-            android:layout_width="0dp"
-            android:layout_height="44dp"
-            android:layout_marginStart="6dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_card_elevated"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_gravity="end|center_vertical"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:gravity="center"
-            android:text="Tutup Semua"
-            android:textColor="#F87171"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            android:paddingHorizontal="6dp"
+            android:text="@string/close_all"
+            android:textColor="@color/sph_status_danger"
+            android:textSize="14sp" />
+
+        <ImageButton
+            android:id="@+id/btnGroupOptions"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="end|center_vertical"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/menu"
+            android:padding="10dp"
+            android:rotation="90"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_menu_more"
+            android:visibility="gone"
+            app:tint="@color/sph_ios_blue" />
+    </FrameLayout>
+
+    <!-- AUTHENTIC iPHONE SAFARI TAB OVERVIEW BOTTOM BAR: [ + ]  [ Space Switcher ]  [ Done ] -->
+    <LinearLayout
+        android:id="@+id/tabOverviewBottomBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="@color/sph_safari_bar_bg"
+        android:orientation="vertical">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0.5dp"
+            android:background="@color/sph_hairline" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp">
+
+            <!-- Left: + New Tab in Current Space -->
+            <ImageButton
+                android:id="@+id/btnNewTab"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/new_tab"
+                android:padding="11dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_plus"
+                app:tint="@color/sph_ios_blue" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <!-- Center Option A: Native iOS Segmented Switcher (Regular | Private Icon ONLY) -->
+            <LinearLayout
+                android:id="@+id/tabModeGlassPill"
+                android:layout_width="164dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_segmented_track"
+                android:orientation="horizontal"
+                android:padding="3dp">
+
+                <LinearLayout
+                    android:id="@+id/btnTabGroupRegular"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_ios_segmented_thumb"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/ivTabGroupRegular"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:contentDescription="@string/regular_tabs"
+                        android:src="@drawable/ic_ios_tabs"
+                        app:tint="@color/sph_text_primary" />
+
+                    <TextView
+                        android:id="@+id/tvTabGroupRegularCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="5dp"
+                        android:text="1"
+                        android:textColor="@color/sph_text_primary"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/btnTabGroupIncognito"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/ivTabGroupIncognito"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:contentDescription="@string/incognito"
+                        android:src="@drawable/ic_incognito"
+                        app:tint="@color/sph_text_secondary" />
+
+                    <ImageView
+                        android:id="@+id/ivTabGroupIncognitoLock"
+                        android:layout_width="10dp"
+                        android:layout_height="10dp"
+                        android:layout_marginStart="4dp"
+                        android:contentDescription="@string/incognito_locked"
+                        android:src="@drawable/ic_lock"
+                        android:visibility="gone"
+                        app:tint="@color/sph_text_secondary" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Center Option B: Active Safari Tab Group Switcher Pill (when inside a named group) -->
+            <LinearLayout
+                android:id="@+id/tabActiveGroupPill"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_btn_outline"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
+                    android:layout_marginEnd="6dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_folder"
+                    app:tint="@color/sph_ios_blue" />
+
+                <TextView
+                    android:id="@+id/tvActiveGroupPillLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxWidth="140dp"
+                    android:singleLine="true"
+                    android:textColor="@color/sph_text_primary"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:layout_marginStart="5dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_ios_chevron_down"
+                    app:tint="@color/sph_text_secondary" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <!-- Right: Classic iPhone Safari Blue "Done" Button -->
+            <TextView
+                android:id="@+id/btnTabOverviewDone"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:gravity="center"
+                android:paddingHorizontal="8dp"
+                android:text="@string/safari_done"
+                android:textColor="@color/sph_ios_blue"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
-</LinearLayout>
+</FrameLayout>

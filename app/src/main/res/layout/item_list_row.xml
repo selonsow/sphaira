@@ -3,12 +3,12 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp"
-    android:background="@drawable/bg_card"
+    android:layout_marginBottom="10dp"
+    android:background="@drawable/bg_card_inset"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingHorizontal="14dp"
-    android:paddingVertical="12dp">
+    android:paddingVertical="13dp">
 
     <LinearLayout
         android:layout_width="0dp"
@@ -23,27 +23,27 @@
             android:ellipsize="end"
             android:singleLine="true"
             android:textColor="@color/sph_text_primary"
-            android:textSize="13sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvRowSubtitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="3dp"
             android:ellipsize="end"
             android:singleLine="true"
-            android:textColor="@color/sph_text_secondary"
-            android:textSize="11sp" />
+            android:textColor="@color/sph_text_muted"
+            android:textSize="12sp" />
 
         <ProgressBar
             android:id="@+id/pbRowProgress"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
-            android:layout_height="4dp"
+            android:layout_height="3dp"
             android:layout_marginTop="6dp"
             android:max="100"
-            android:progressTint="@color/sph_emerald"
+            android:progressTint="@color/sph_accent_solid"
             android:visibility="gone" />
     </LinearLayout>
 
@@ -60,7 +60,7 @@
         android:layout_height="34dp"
         android:layout_marginStart="4dp"
         android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="Hapus"
+        android:contentDescription="@string/delete"
         android:padding="7dp"
         android:scaleType="centerInside"
         android:src="@drawable/ic_close"

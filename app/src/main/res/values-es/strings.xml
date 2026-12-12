@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sphaira</string>
+    <string name="brand_wordmark">sphaira</string>
+
+    <!-- Common -->
+    <string name="save">Guardar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="delete">Eliminar</string>
+    <string name="close">Cerrar</string>
+    <string name="open">Abrir</string>
+    <string name="add">Añadir</string>
+    <string name="copy">Copiar</string>
+    <string name="share">Compartir</string>
+    <string name="edit_url">Editar URL</string>
+    <string name="back">Atrás</string>
+    <string name="forward">Adelante</string>
+    <string name="reload">Recargar</string>
+    <string name="home">Inicio</string>
+    <string name="later">Luego</string>
+    <string name="search">Buscar</string>
+    <string name="send">Enviar</string>
+    <string name="update">Actualizar</string>
+    <string name="updating">Actualizando…</string>
+    <string name="apply">Aplicar</string>
+    <string name="active">Activo</string>
+    <string name="empty_data">Sin elementos</string>
+    <string name="failed_prefix">Error: %1$s</string>
+
+    <!-- Home & Floating Capsule -->
+    <string name="search_hint">Buscar o escribir sitio web</string>
+    <string name="incognito_search_hint">Búsqueda privada</string>
+    <string name="safari_favorites">Favoritos</string>
+    <string name="safari_privacy_report">Informe de privacidad</string>
+    <string name="safari_privacy_sub">Rastreadores bloqueados automáticamente</string>
+    <string name="safari_privacy_doh_sub">Rastreadores bloqueados · DoH activo</string>
+    <string name="safari_privacy_proxy_sub">Rastreadores bloqueados · Proxy activo</string>
+    <string name="safari_done">Listo</string>
+    <string name="safari_tabs">Pestañas</string>
+    <string name="home_stats_blocked">%1$s bloqueados</string>
+    <string name="home_stats_doh_blocked">DoH · %1$s bloqueados</string>
+    <string name="home_stats_proxy_blocked">Proxy · %1$s bloqueados</string>
+    <string name="filger_chip_count">Filger · %1$d</string>
+    <string name="add_shortcut_title">Añadir acceso directo</string>
+    <string name="delete_shortcut_title">¿Eliminar %1$s?</string>
+    <string name="shortcut_title_hint">Título</string>
+    <string name="shortcut_url_hint">https://…</string>
+    <string name="url_copied">URL copiada</string>
+    <string name="popup_blocked">Ventana emergente bloqueada</string>
+
+    <!-- Omnibox -->
+    <string name="omnibox_local_header">LOCAL · SIN TELEMETRÍA</string>
+    <string name="find_in_page_hint">Buscar en la página…</string>
+    <string name="find_prev">Anterior</string>
+    <string name="find_next">Siguiente</string>
+
+    <!-- Element Picker -->
+    <string name="pick_element">Elegir elemento</string>
+    <string name="picker_short">Selector</string>
+    <string name="parent_up">Padre ↑</string>
+    <string name="hide">Ocultar</string>
+    <string name="picker_rule_header">REGLA COSMÉTICA · SQLITE</string>
+    <string name="element_hidden_permanently">Elemento ocultado permanentemente</string>
+
+    <!-- Shields Sheet -->
+    <string name="shields">Escudos</string>
+    <string name="shields_global">Ajustes globales</string>
+    <string name="shields_active_rules">%1$s reglas activas</string>
+    <string name="shields_blocked_page">bloqueados en esta página</string>
+    <string name="shield_mode_standard">Estándar</string>
+    <string name="shield_mode_aggressive">Agresivo</string>
+    <string name="shield_ads_trackers">Anuncios y rastreadores</string>
+    <string name="shield_popups">Pop-ups y redirecciones</string>
+    <string name="shield_https_only">Solo HTTPS</string>
+    <string name="shield_block_js">Bloquear JavaScript</string>
+    <string name="shield_anti_fp">Anti-huella digital</string>
+    <string name="filter_lists">Listas de filtros</string>
+
+    <!-- Quick Menu Sheet -->
+    <string name="menu">Menú</string>
+    <string name="copy_url">Copiar URL</string>
+    <string name="menu_save">Guardar</string>
+    <string name="menu_saved">Guardado</string>
+    <string name="bookmarks">Marcadores</string>
+    <string name="history">Historial</string>
+    <string name="downloads">Descargas</string>
+    <string name="menu_find">Buscar</string>
+    <string name="menu_desktop">Escritorio</string>
+    <string name="menu_dark">Oscuro</string>
+    <string name="menu_reader">Lectura</string>
+    <string name="userscripts">Scripts</string>
+    <string name="menu_clear">Borrar</string>
+    <string name="settings">Ajustes</string>
+    <string name="bookmark_added">Guardado en Marcadores</string>
+    <string name="bookmark_removed">Eliminado de Marcadores</string>
+    <string name="desktop_mode_on">Modo escritorio activo</string>
+    <string name="mobile_mode_on">Modo móvil activo</string>
+    <string name="force_dark_on">Modo oscuro forzado activo</string>
+    <string name="force_dark_off">Modo oscuro forzado desactivado</string>
+    <string name="clear_data_title">¿Borrar datos de navegación?</string>
+    <string name="clear_data_msg">El historial, cookies y caché se borrarán permanentemente.</string>
+    <string name="clear_data_done">Datos de navegación borrados</string>
+
+    <!-- Private / Incognito & Lock Screen -->
+    <string name="incognito">Privado</string>
+    <string name="private_mode_title">Modo privado</string>
+    <string name="private_badge_isolated">Perfil aislado · Privado</string>
+    <string name="incognito_sub">Historial, cookies y sesiones se borran al cerrar.</string>
+    <string name="private_guar_1">Cookies e historial borrados al cerrar</string>
+    <string name="private_guar_2">Desenfoque automático en apps recientes</string>
+    <string name="private_guar_3">Bloqueo biométrico al volver</string>
+    <string name="close_all_private">Cerrar todo lo privado</string>
+    <string name="incognito_locked">Privado bloqueado</string>
+    <string name="locked_tab_count">Sesión privada protegida</string>
+    <string name="open_in_new_tab_group">Abrir en nueva pestaña del grupo</string>
+    <string name="opened_in_group">Abierta en el grupo de pestañas</string>
+    <string name="unlock">Desbloquear (Biometría / PIN)</string>
+    <string name="close_all_tabs">Cerrar y borrar pestañas privadas</string>
+    <string name="regular_tabs">Volver a pestañas normales</string>
+    <string name="biometric_prompt_title">Desbloquear privado</string>
+    <string name="biometric_prompt_subtitle">Verifica para continuar tu sesión privada</string>
+    <string name="pin_unlock_hint">Introducir PIN privado</string>
+    <string name="pin_wrong">PIN incorrecto</string>
+    <string name="pin_setup_title">Configurar PIN privado</string>
+    <string name="pin_setup_hint">PIN de 4–8 dígitos</string>
+    <string name="pin_saved">PIN privado guardado</string>
+    <string name="pin_min_digits">Mínimo 4 dígitos</string>
+
+    <!-- Tab Switcher -->
+    <string name="tabs_regular_count">Normales · %1$d</string>
+    <string name="tabs_private_count">Privadas · %1$d</string>
+    <string name="tabs_private_locked_count">Privadas · %1$d 🔒</string>
+    <string name="new_tab">+ Nueva pestaña</string>
+    <string name="new_private">+ Privada</string>
+    <string name="close_all">Cerrar todo</string>
+    <string name="tab_new_title">Nueva pestaña</string>
+    <string name="tab_home_subtitle">Inicio</string>
+    <string name="tab_private_subtitle">Pestaña privada</string>
+    <string name="tab_shield_blocked">Escudo %1$d</string>
+    <string name="tab_hibernated">Hibernada · 0 MB</string>
+    <string name="close_tab_desc">Cerrar pestaña</string>
+    <string name="tab_groups">Grupos de pestañas</string>
+    <string name="tab_group_default_name">Grupo %1$d</string>
+    <string name="tab_group_new">Nuevo grupo de pestañas</string>
+    <string name="tab_group_name_hint">Nombre del grupo</string>
+    <string name="tab_group_rename">Renombrar</string>
+    <string name="tab_group_ungroup">Desagrupar</string>
+    <string name="tab_group_delete">Cerrar grupo</string>
+    <string name="tab_group_move_to">Mover a grupo de pestañas</string>
+    <string name="tab_group_remove_from">Quitar del grupo</string>
+    <string name="tab_group_tab_count">%1$d pestañas</string>
+    <string name="tab_group_empty_hint">Toca + para abrir una pestaña aquí</string>
+
+    <!-- Filger Grabber -->
+    <string name="filger_grabber">Filger</string>
+    <string name="filger_not_connected">Sin conexión</string>
+    <string name="filger_tab_grabber">Captura</string>
+    <string name="filger_tab_queue">Cola</string>
+    <string name="filger_tab_server">Servidor</string>
+    <string name="filger_default_mount">Unidad predeterminada</string>
+    <string name="filger_cookies">Cookies</string>
+    <string name="filger_send_page">Enviar página</string>
+    <string name="filger_probe">Analizar</string>
+    <string name="filger_probing">Analizando…</string>
+    <string name="filger_probe_failed">Análisis fallido</string>
+    <string name="filger_probe_result">Resultado</string>
+    <string name="filger_rescan">Reescanear</string>
+    <string name="filger_browse">Explorar</string>
+    <string name="filger_streams_header">STREAMS DETECTADOS · %1$d</string>
+    <string name="filger_empty_media">Reproduce vídeo en la página o usa Enviar página / Analizar.</string>
+    <string name="filger_subtitles">Subtítulos</string>
+    <string name="filger_qualities_more">%1$d calidades ▼</string>
+    <string name="filger_qualities_hide">Ocultar ▲</string>
+    <string name="filger_queue_loading">Cargando cola…</string>
+    <string name="filger_queue_summary">%1$d tareas · %2$d activas</string>
+    <string name="filger_queue_empty">Cola de Filger vacía</string>
+    <string name="filger_queue_not_connected">Servidor Filger sin conexión</string>
+    <string name="filger_queue_load_failed">Error al cargar la cola</string>
+    <string name="filger_open_ui">Abrir Filger UI ↗</string>
+    <string name="filger_quick_connect">Conexión rápida</string>
+    <string name="filger_quick_connect_hint">filger-connect:… o url|flg_…</string>
+    <string name="filger_quick_connect_invalid">Formato de conexión inválido</string>
+    <string name="filger_url_hint">URL del servidor (https://…)</string>
+    <string name="filger_token_hint">API Token (flg_…)</string>
+    <string name="filger_test_save">Probar y guardar</string>
+    <string name="filger_connecting">Conectando…</string>
+    <string name="filger_connected_as">Conectado como %1$s</string>
+    <string name="filger_connect_failed">Error de conexión: %1$s</string>
+    <string name="filger_fill_url_token">Introduce URL del servidor y API Token</string>
+    <string name="filger_connect_first">Conecta el servidor Filger primero</string>
+    <string name="filger_open_page_first">Abre una página web primero</string>
+    <string name="filger_url_missing">URL de Filger no configurada</string>
+    <string name="filger_auto_subs">Emparejar subtítulos</string>
+    <string name="filger_filter_segs">Filtrar segmentos HLS/DASH</string>
+    <string name="filger_dir_select">✓ Seleccionar: %1$s</string>
+    <string name="filger_dir_up">.. (Subir a %1$s)</string>
+    <string name="filger_dir_failed">Error al cargar carpetas</string>
+    <string name="filger_sent">Enviado a Filger: %1$s</string>
+    <string name="filger_send_failed">Error al enviar: %1$s</string>
+    <string name="filger_pause">Pausar</string>
+    <string name="filger_resume">Reanudar</string>
+    <string name="filger_retry">Reintentar</string>
+
+    <!-- Context Menus & Downloads -->
+    <string name="download_file_title">Descargar archivo</string>
+    <string name="download_local_device">Descargar en el dispositivo</string>
+    <string name="download_local_short">Descargar aquí</string>
+    <string name="send_to_filger_server">Enviar al servidor Filger</string>
+    <string name="send_to_filger_short">Enviar a Filger</string>
+    <string name="downloading_toast">Descargando…</string>
+    <string name="open_in_new_tab">Abrir en nueva pestaña</string>
+    <string name="open_in_private">Abrir en privado</string>
+    <string name="external_app_title">¿Abrir aplicación externa?</string>
+    <string name="no_app_for_link">No hay aplicación para este enlace</string>
+    <string name="no_app_for_file">No hay aplicación para abrir este archivo</string>
+    <string name="site_permission_title">Permiso del sitio</string>
+    <string name="site_permission_msg">%1$s solicita acceso al dispositivo.</string>
+    <string name="site_permission_this_site">Este sitio</string>
+    <string name="allow">Permitir</string>
+    <string name="deny">Denegar</string>
+
+    <!-- Settings -->
+    <string name="settings_sec_network">RED · LIBERTAD</string>
+    <string name="settings_sec_privacy">PRIVACIDAD Y SEGURIDAD</string>
+    <string name="settings_sec_appearance">APARIENCIA Y NAVEGACIÓN</string>
+    <string name="settings_doh_provider">Servidor DoH</string>
+    <string name="settings_doh_custom_hint">https://custom-doh.example/dns-query</string>
+    <string name="settings_proxy_host_hint">Host (127.0.0.1)</string>
+    <string name="settings_proxy_port_hint">Puerto</string>
+    <string name="settings_proxy_user_hint">Usuario (opcional)</string>
+    <string name="settings_proxy_pass_hint">Contraseña (opcional)</string>
+    <string name="settings_save_test">Guardar y probar</string>
+    <string name="settings_testing">Probando…</string>
+    <string name="settings_connected_ms">%1$d ms · Conectado</string>
+    <string name="settings_strip_params">Limpiar parámetros (utm_*)</string>
+    <string name="settings_block_3p_cookies">Bloquear cookies de terceros</string>
+    <string name="settings_anti_fp_webrtc">Anti-huella y WebRTC</string>
+    <string name="settings_lock_private">Bloquear pestañas privadas</string>
+    <string name="settings_hide_recents">Ocultar en apps recientes</string>
+    <string name="settings_clear_exit">Borrar datos al salir</string>
+    <string name="settings_search_engine">Buscador</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_oled_dark">OLED Oscuro</string>
+    <string name="theme_alabaster_light">Alabastro Claro</string>
+    <string name="theme_system">Sistema</string>
+    <string name="settings_language">Idioma</string>
+    <string name="language_system">Idioma del dispositivo</string>
+    <string name="settings_auto_hide_capsule">Ocultar barra al desplazar</string>
+    <string name="settings_force_dark_web">Forzar modo oscuro web</string>
+
+    <!-- Secondary List Screens -->
+    <string name="bookmarks_empty">Sin marcadores aún</string>
+    <string name="history_empty">Sin historial aún</string>
+    <string name="history_clear_confirm">¿Borrar todo el historial de navegación?</string>
+    <string name="downloads_empty">Sin descargas aún</string>
+    <string name="filters_updated">Filtros actualizados (%1$d ok)</string>
+    <string name="filters_updated_with_fail">Actualizados (%1$d ok, %2$d errores)</string>
+    <string name="filters_add_title">Añadir URL de filtro</string>
+    <string name="filters_name_hint">Nombre de la lista</string>
+    <string name="filters_url_hint">https://…/filter.txt</string>
+    <string name="filters_invalid_input">Introduce un nombre y URL válidos</string>
+    <string name="filters_builtin">Integrado sin conexión</string>
+    <string name="filters_rule_count">%1$d reglas</string>
+    <string name="filters_not_downloaded">No descargado</string>
+    <string name="filters_add_row">+ Añadir lista de filtros (URL)</string>
+    <string name="filters_add_row_sub">Formato AdBlock / EasyList / Hosts</string>
+    <string name="filters_element_prefix">Elemento: %1$s</string>
+    <string name="userscripts_add">+ Añadir</string>
+    <string name="userscripts_empty">Sin scripts aún</string>
+    <string name="userscripts_new_title">Nuevo userscript</string>
+    <string name="userscripts_edit_title">Editar userscript</string>
+    <string name="userscripts_code_empty">El código está vacío</string>
+</resources>

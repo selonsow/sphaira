@@ -78,6 +78,63 @@ object UrlUtils {
         return h.removePrefix("www.")
     }
 
+    /**
+     * Converts mobile-only subdomains (e.g. m.youtube.com, en.m.wikipedia.org, m.facebook.com)
+     * into their desktop equivalents so Desktop Mode works immediately on sites that keep
+     * serving mobile pages on m.* hosts.
+     */
+    fun toDesktopUrl(url: String): String {
+        if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) return url
+        return runCatching {
+            val uri = URI(url)
+            val host = uri.host?.lowercase() ?: return url
+            val newHost = when {
+                host == "m.youtube.com" -> "www.youtube.com"
+                host.endsWith(".m.wikipedia.org") -> host.replace(".m.wikipedia.org", ".wikipedia.org")
+                host == "m.wikipedia.org" -> "en.wikipedia.org"
+                host == "m.facebook.com" || host == "mbasic.facebook.com" -> "www.facebook.com"
+                host == "mobile.twitter.com" || host == "mobile.x.com" -> "x.com"
+                host.startsWith("m.") && host.substring(2).contains('.') -> "www." + host.substring(2)
+                host.startsWith("mobile.") && host.substring(7).contains('.') -> "www." + host.substring(7)
+                else -> host
+            }
+
+            var query = uri.rawQuery
+            if (newHost == "www.youtube.com") {
+                val hasDesktopParam = query?.split('&')?.any { it.equals("app=desktop", true) } == true
+                if (!hasDesktopParam) {
+                    query = if (query.isNullOrBlank()) "app=desktop" else "$query&app=desktop"
+                }
+            }
+
+            if (newHost == host && query == uri.rawQuery) return url
+            val portPart = if (uri.port > 0) ":${uri.port}" else ""
+            val pathPart = uri.rawPath.orEmpty().ifBlank { "/" }
+            val queryPart = if (!query.isNullOrBlank()) "?$query" else ""
+            val fragPart = if (!uri.rawFragment.isNullOrBlank()) "#${uri.rawFragment}" else ""
+            "${uri.scheme}://$newHost$portPart$pathPart$queryPart$fragPart"
+        }.getOrDefault(url)
+    }
+
+    /**
+     * Strips forced desktop query flags (e.g. YouTube app=desktop) when switching back to mobile.
+     */
+    fun toMobileUrl(url: String): String {
+        if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) return url
+        return runCatching {
+            val uri = URI(url)
+            val rawQuery = uri.rawQuery ?: return url
+            val parts = rawQuery.split('&').filter { it.isNotBlank() && !it.equals("app=desktop", true) }
+            val newQuery = parts.joinToString("&")
+            if (newQuery == rawQuery) return url
+            val portPart = if (uri.port > 0) ":${uri.port}" else ""
+            val pathPart = uri.rawPath.orEmpty().ifBlank { "/" }
+            val queryPart = if (newQuery.isNotBlank()) "?$newQuery" else ""
+            val fragPart = if (!uri.rawFragment.isNullOrBlank()) "#${uri.rawFragment}" else ""
+            "${uri.scheme}://${uri.host}$portPart$pathPart$queryPart$fragPart"
+        }.getOrDefault(url)
+    }
+
     fun formatBytes(bytes: Long): String {
         if (bytes <= 0L) return "0 B"
         val units = arrayOf("B", "KB", "MB", "GB", "TB")

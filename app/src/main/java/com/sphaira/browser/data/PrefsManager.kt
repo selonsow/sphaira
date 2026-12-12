@@ -120,6 +120,10 @@ class PrefsManager(context: Context) {
         get() = prefs.getBoolean("force_dark_web", false)
         set(value) = prefs.edit().putBoolean("force_dark_web", value).apply()
 
+    var autoHideCapsule: Boolean
+        get() = prefs.getBoolean("auto_hide_capsule", true)
+        set(value) = prefs.edit().putBoolean("auto_hide_capsule", value).apply()
+
     var textZoom: Int
         get() = prefs.getInt("text_zoom", 100)
         set(value) = prefs.edit().putInt("text_zoom", value.coerceIn(70, 160)).apply()

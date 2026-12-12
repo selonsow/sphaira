@@ -1,29 +1,69 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Light Theme (Clean Via) -->
-    <color name="sph_bg">#FAFAFA</color>
+    <!-- Authentic iPhone Safari Light Palette (Borderless Layered Luminance) -->
+    <color name="sph_bg">#F2F2F7</color>
     <color name="sph_surface">#FFFFFF</color>
-    <color name="sph_surface_elevated">#F4F4F5</color>
-    <color name="sph_border">#E4E4E7</color>
-    <color name="sph_text_primary">#09090B</color>
-    <color name="sph_text_secondary">#52525B</color>
-    <color name="sph_bar_bg">#FFFFFF</color>
+    <color name="sph_surface_elevated">#F2F2F7</color>
+    <color name="sph_surface_subtle">#E5E5EA</color>
+    <color name="sph_border">#1A000000</color>
+    <color name="sph_hairline">#1F000000</color>
+    <color name="sph_border_glass">#33FFFFFF</color>
+    <color name="sph_glass_outer_stroke">#12000000</color>
+    <color name="sph_text_primary">#000000</color>
+    <color name="sph_text_secondary">#6C6C70</color>
+    <color name="sph_text_muted">#8E8E93</color>
+    <color name="sph_bar_bg">#F2F9F9FB</color>
 
-    <!-- Brand & Functional Accents -->
-    <color name="sph_emerald">#059669</color>
-    <color name="sph_emerald_cta">#047857</color>
-    <color name="sph_emerald_soft">#ECFDF5</color>
-    <color name="sph_emerald_border">#A7F3D0</color>
-    <color name="sph_filger_blue">#2563EB</color>
-    <color name="sph_filger_soft">#EFF6FF</color>
-    <color name="sph_incognito_bg">#0D0A14</color>
-    <color name="sph_incognito_surface">#171224</color>
-    <color name="sph_incognito_elevated">#221B35</color>
-    <color name="sph_incognito_border">#4C1D95</color>
-    <color name="sph_incognito_accent">#6D28D9</color>
-    <color name="sph_incognito_text">#F5F3FF</color>
-    <color name="sph_incognito_muted">#C4B5FD</color>
-    <color name="sph_danger">#DC2626</color>
-    <color name="sph_danger_soft">#2A1215</color>
-    <color name="sph_warning">#F59E0B</color>
+    <!-- Authentic iPhone Safari Chrome Surfaces -->
+    <color name="sph_safari_bar_bg">#F2F8F8FA</color>
+    <color name="sph_safari_bar_private_bg">#F01C1C1E</color>
+    <color name="sph_safari_address_bg">#FFFFFF</color>
+    <color name="sph_safari_address_private_bg">#323236</color>
+    <color name="sph_safari_input_fill">#14767680</color>
+    <color name="sph_sheet_bg">#F2F2F7</color>
+    <color name="sph_sheet_group_bg">#FFFFFF</color>
+    <color name="sph_dialog_bg">#FAFFFFFF</color>
+    <color name="sph_segmented_track">#1A767680</color>
+    <color name="sph_segmented_thumb">#FFFFFF</color>
+    <color name="sph_switch_off_track">#E5E5EA</color>
+    <color name="sph_close_circle_bg">#1A767680</color>
+    <color name="sph_ripple">#16000000</color>
+
+    <!-- Glass Alias Tokens -->
+    <color name="sph_glass_top">#FAFFFFFF</color>
+    <color name="sph_glass_mid">#F2F8F8FA</color>
+    <color name="sph_glass_bot">#FAFFFFFF</color>
+    <color name="sph_glass_sheet_bg">#F2F2F7</color>
+
+    <!-- Native iOS Safari Blue & System Colors -->
+    <color name="sph_accent_solid">#007AFF</color>
+    <color name="sph_accent_on_solid">#FFFFFF</color>
+    <color name="sph_ios_blue">#007AFF</color>
+    <color name="sph_ios_blue_soft">#18007AFF</color>
+    <color name="sph_ios_green">#34C759</color>
+
+    <color name="sph_status_ok">#34C759</color>
+    <color name="sph_status_warn">#FF9500</color>
+    <color name="sph_status_danger">#FF3B30</color>
+    <color name="sph_status_danger_soft">#1AFF3B30</color>
+
+    <!-- Legacy Aliases -->
+    <color name="sph_emerald">#34C759</color>
+    <color name="sph_emerald_cta">#007AFF</color>
+    <color name="sph_emerald_soft">#18007AFF</color>
+    <color name="sph_emerald_border">#28007AFF</color>
+    <color name="sph_filger_blue">#007AFF</color>
+    <color name="sph_filger_soft">#18007AFF</color>
+    <color name="sph_danger">#FF3B30</color>
+    <color name="sph_danger_soft">#1AFF3B30</color>
+    <color name="sph_warning">#FF9500</color>
+
+    <!-- Safari Private Browsing -->
+    <color name="sph_incognito_bg">#121214</color>
+    <color name="sph_incognito_surface">#1C1C1E</color>
+    <color name="sph_incognito_elevated">#2C2C2E</color>
+    <color name="sph_incognito_border">#24FFFFFF</color>
+    <color name="sph_incognito_accent">#0A84FF</color>
+    <color name="sph_incognito_text">#FFFFFF</color>
+    <color name="sph_incognito_muted">#98989F</color>
 </resources>

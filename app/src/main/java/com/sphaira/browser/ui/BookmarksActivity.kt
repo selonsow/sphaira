@@ -9,6 +9,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.sphaira.browser.R
 import com.sphaira.browser.SphairaApp
 import com.sphaira.browser.data.BookmarkItem
 import com.sphaira.browser.databinding.ActivityListScreenBinding
@@ -28,7 +29,7 @@ class BookmarksActivity : AppCompatActivity() {
         setContentView(binding.root)
         WindowInsetsHelper.applyStandardSystemInsets(this, binding.root)
 
-        binding.tvListTitle.text = "Bookmarks"
+        binding.tvListTitle.text = getString(R.string.bookmarks)
         binding.btnListBack.setOnClickListener { finish() }
 
         adapter = BookmarkAdapter(
@@ -53,7 +54,7 @@ class BookmarksActivity : AppCompatActivity() {
             val items = app.repository.getBookmarks()
             adapter.submit(items)
             binding.tvListEmpty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
-            binding.tvListEmpty.text = "Belum ada bookmark"
+            binding.tvListEmpty.text = getString(R.string.bookmarks_empty)
         }
     }
 

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="36dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Brave iconic orange geometric shield -->
+    <path
+        android:fillColor="#FB542B"
+        android:pathData="M24,6 L37,10.5 L40,21.5 L35,34 L24,42 L13,34 L8,21.5 L11,10.5 Z" />
+    <!-- Inner stylized lion crown/face -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M24,13.5 L32,17.5 L29.5,29.5 L24,34 L18.5,29.5 L16,17.5 Z" />
+    <path
+        android:fillColor="#FB542B"
+        android:pathData="M24,25.5 L27.5,22 L24,20.5 L20.5,22 Z" />
+    <path
+        android:fillColor="#FB542B"
+        android:pathData="M21.5,29 L24,31.2 L26.5,29 L24,27.6 Z" />
+</vector>

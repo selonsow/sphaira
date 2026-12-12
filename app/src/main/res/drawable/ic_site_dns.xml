@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="36dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Clean 1.1.1.1 / DNS Cloud + Globe emblem -->
+    <path
+        android:fillColor="#FF7A1A"
+        android:pathData="M34.5,33 L15,33 C10.6,33 7,29.5 7,25.2 C7,21.3 9.9,18.1 13.7,17.5 C15.2,13.2 19.3,10 24.2,10 C30.1,10 34.9,14.6 35.2,20.4 C38.5,20.8 41,23.6 41,27 C41,30.3 38.1,33 34.5,33 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M24,18 L24,28 M19,23 L29,23"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.8" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M24,17 A6,6 0 1,1 23.99,17 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.2" />
+</vector>
